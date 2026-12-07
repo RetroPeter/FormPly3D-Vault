@@ -1,0 +1,71 @@
+# Änderungen
+
+## 1.0.6
+
+- Neuer Stand von FormPly3D Sync (gleiches Protokoll); die Homepage im „Über“-Fenster ist www.FormPly3D.de.
+
+## 1.0.5
+
+### Neue Oberfläche
+- Wie FormPly3D: oben links der Schriftzug mit dem Menü (Bibliotheksordner, Neu einlesen, Tastenkürzel, Einstellungen, Über), in der Mitte die Titel-Pille mit dem Namen der Bibliothek, der Suche und „⋯“ für die Reihenfolge, rechts Sync, Einstellungen und Info als kleine Karten.
+- Seitenleiste und Details schweben als Karten über dem hellgrauen Hintergrund.
+- Der helle Schriftzug auch auf der Willkommensseite und in der README.
+
+### Schneller mit großen Bibliotheken
+- Der Vault sucht beim Start nach neuen Dateien, danach nur noch auf Wunsch (F5 oder „Neu einlesen“). Bisher suchte er alle 2 Minuten von vorn und hielt dabei jedes Mal die Vorschauen an; auf der NAS kamen sie so kaum voran. Ändert sich ein Modell, wird nur seine Vorschau neu gemacht statt aller.
+- Duplikate nur noch auf Knopfdruck: „Scan starten“ unter „Duplikate“, im Hintergrund. Das Ergebnis bleibt mit dem Zeitpunkt erhalten, auch nach einem Neustart. Bisher rechnete der Vault nach jedem Durchsuchen alles neu, und das Fenster stand still.
+- „Je eine behalten, Rest anhaken“ und „Keine“ als graue Pillen.
+- Die Slicer-Suche läuft beim Start im Hintergrund und schaut nur noch in die Ordner der bekannten Slicer.
+- `langsam.log` im Datenordner nennt jeden Schritt, der das Fenster länger als 0,1 s aufhält.
+
+### NAS und Sync
+- Bei einer Bibliothek auf der NAS ist die Anmeldung am Sync-Server jetzt möglich (freiwillig): Der Vault prüft Konto und Sync-Passphrase und erscheint in der Weboberfläche als Gerät. Dateien lädt er weiterhin nicht hoch.
+- Mit Anmeldung werden Tags, Notizen und die übrigen gemeinsamen Angaben in `.formply-vault/meta` mit der Sync-Passphrase verschlüsselt. Ein Vault ohne Anmeldung kann sie weder lesen noch ändern. Die Dateien auf der NAS bleiben unverändert.
+- Das Ergebnis der Duplikat-Suche teilen sich die PCs einer NAS-Bibliothek: Die anderen müssen die Dateien nicht noch einmal lesen.
+- Liegen auf dem Server noch Vault-Dateien aus einem früheren Abgleich, weist das Sync-Fenster darauf hin.
+- Fehlen in der Bibliothek mehr als die Hälfte der abgeglichenen Dateien (ab 10), fragt der Sync, statt sie auf dem Server zu löschen: „Vom Server zurückholen“ oder „Trotzdem löschen“.
+- Ist der Bibliotheksordner leer (etwa ein nicht verbundenes Laufwerk), bleibt der Index mit Tags und Notizen erhalten.
+- Wie lange gelöschte Dateien im Papierkorb des Servers bleiben, sagt jetzt der Server selbst.
+- Eine beschädigte Datei auf dem Server hält den Abgleich nicht mehr auf; unveränderte Dateien werden nicht bei jedem Abgleich neu gelesen.
+- Die Anmeldung am Server liegt im Schlüsselbund des Systems; Abmelden wartet nicht mehr auf den Server.
+- Sync-Einstellungen, Schlüsselbund und Abgleich teilen sich Vault und FormPly3D jetzt in einem gemeinsamen Baustein.
+
+### Bibliothek
+- ZIP-Archive werden beim Neu-Einlesen nur geöffnet, wenn sie sich geändert haben (auf der NAS deutlich schneller).
+- Dateien öffnen unter Windows über den Explorer: Zeichen wie & oder % im Dateinamen stören nicht mehr.
+
+### Mac
+- FormPly3D Vault läuft auf dem Mac (Apple-Chip und Intel): Einstellungen unter „Application Support“, Slicer und FormPly3D werden in „Programme“ gefunden, „Im Finder zeigen“, ⌘ und ⇧ in den Tastenkürzeln. `scripts/build-macos.sh` und der Workflow „Mac-Build“ bauen die DMG.
+
+## 1.0.1
+
+### Bibliothek
+- Mülleimer neben „Im Explorer zeigen“: löscht das ganze Modell nach einer Rückfrage. Lokal geht es in den Windows-Papierkorb, auf einem Netzlaufwerk wird endgültig gelöscht (mit roter Rückfrage). Leere Modellordner verschwinden mit.
+- Ordnerbaum wie im Explorer: per Pfeil oder Doppelklick auf- und zuklappen, der Zustand bleibt gespeichert.
+- Duplikate: Kandidaten werden im Hintergrund ganz gelesen, nur wirklich gleiche Dateien erscheinen. Neu ist „Absichtlich doppelt“, das auch auf anderen PCs gilt.
+- Auf Netzlaufwerken sprechen Duplikate und Mülleimer von „endgültig löschen“ statt vom Windows-Papierkorb.
+- Vorschaubilder entstehen im Hintergrund, bis zu 8 gleichzeitig; für eine Kachel liest der Vault höchstens 4 Teile.
+
+### Sync
+- Der Sync-Client kommt jetzt aus dem Repo FormPly3D Sync und ist derselbe wie in FormPly3D. Dadurch prüft auch der Vault den Kanal jedes Eintrags doppelt (Server und verschlüsselte Daten), Live-Benachrichtigungen anderer Kanäle lösen keinen Abgleich mehr aus, und ungültige Kanalnamen werden abgefangen.
+
+### Oberfläche
+- Info-Fenster wie in FormPly3D, mit Link auf www.FormPly3D.de.
+- Einstellungen mit denselben Auswahl-Pillen wie in FormPly3D.
+
+### Installation
+- Lizenzhinweise zu Name und Logo (`NOTICE.txt`) liegen mit im Programmordner.
+- Herausgeber und Copyright „Peter Schäfer (Peter Klecks)“ in Setup und Programm.
+
+## 1.0.0
+
+Erste Veröffentlichung.
+
+- Liest den 3D-Druck-Ordner ein (STL, 3MF, OBJ, STEP, G-Code, ZIP …), ohne Dateien zu verschieben oder zu ändern.
+- Eigene Vorschaubilder und drehbare 3D-Ansicht, auch bei großen Modellen.
+- Kategorien, Tags, Notizen, Favoriten und Suche.
+- Mit einem Klick an den Slicer oder an FormPly3D senden, bei mehreren Dateien mit Auswahl.
+- Duplikate finden und entfernen.
+- Bibliothek auf einem Netzlaufwerk: Tags, Notizen und Favoriten teilen die PCs über den Ordner `.formply-vault`, ohne Server.
+- Sync über FormPly3D Sync, Ende-zu-Ende-verschlüsselt.
+- Deutsch und Englisch.

@@ -1,0 +1,29 @@
+name: Mac-Build
+
+# Nur auf Knopfdruck (Actions > Mac-Build > Run workflow), damit Pushes keine
+# Build-Minuten verbrauchen. Baut FormPly3D Vault.app für Apple-Chips und Intel-Macs als DMG.
+on:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Rust-Toolchain (aus rust-toolchain.toml)
+        run: rustup show
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tests
+        run: cargo test --profile ci --workspace
+
+      - name: App und DMG bauen
+        run: scripts/build-macos.sh
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FormPly3D-Vault-macOS
+          path: dist/macos/*.dmg

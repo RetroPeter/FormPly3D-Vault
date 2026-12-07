@@ -1,0 +1,17 @@
+[package]
+name = "vault-render"
+description = "Vorschaubilder für 3D-Modelle (STL, OBJ, 3MF) ohne Grafikkarte: Leser und Software-Renderer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[dependencies]
+png = "0.18.1"
+quick-xml = "0.41"
+thiserror = "2.0.21"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+vault-core = { path = "../vault-core" }

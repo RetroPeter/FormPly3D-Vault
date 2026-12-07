@@ -1,0 +1,36 @@
+[package]
+name = "formply3d-vault"
+description = "FormPly3D Vault – Bibliothek für 3D-Druck-Dateien"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[[bin]]
+name = "formply3d-vault"
+path = "src/main.rs"
+
+[dependencies]
+vault-core = { path = "../../crates/vault-core" }
+vault-render = { path = "../../crates/vault-render" }
+# the client of FormPly3D Sync, shared with FormPly3D
+formply-sync = { git = "https://github.com/RetroPeter/FormPly3D-Sync", rev = "5990ece2f83a471729d09ae9201a4a9253260302", features = ["app"] }
+eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "accesskit"] }
+egui = { version = "0.37", features = ["default_fonts"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+getrandom = "0.3"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "gif"] }
+
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+eframe = { version = "0.37", default-features = false, features = ["wayland", "x11", "clipboard"] }
+rfd = "0.17"
+trash = "5"
+
+[build-dependencies]
+winresource = "0.1"
+
+[lints.rust]
+unsafe_code = "forbid"

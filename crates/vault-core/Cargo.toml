@@ -1,0 +1,22 @@
+[package]
+name = "vault-core"
+description = "Bibliothek einlesen, ordnen und durchsuchen: der Kern von FormPly3D Vault (ohne Oberfläche)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[dependencies]
+base64 = "0.23.1"
+quick-xml = "0.41"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.10"
+thiserror = "2.0.21"
+walkdir = "2.5.1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"

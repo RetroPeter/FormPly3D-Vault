@@ -1,0 +1,5 @@
+# Dieselbe Rust-Version wie der CAD-Kern und FormPly3D.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
