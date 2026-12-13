@@ -1,9 +1,13 @@
 name: Windows-Build
 
-# Nur auf Knopfdruck (Actions > Windows-Build > Run workflow), damit Pushes keine
-# Build-Minuten verbrauchen.
+# Only on request (Actions > Windows-Build > Run workflow), so pushes use no build
+# minutes.
 on:
   workflow_dispatch:
+
+# only reads the code; the build is handed over as an artifact
+permissions:
+  contents: read
 
 jobs:
   windows:

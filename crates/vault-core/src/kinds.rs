@@ -1,12 +1,12 @@
-//! Was für eine Datei ist das? Nach der Endung, ohne die Datei zu öffnen.
+//! What kind of file is this? By its extension, without opening the file.
 
 use serde::{Deserialize, Serialize};
 
-/// Die Art einer Datei in der Bibliothek.
+/// The kind of a file in the library.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
-    /// Ein druckbares oder konstruierbares Modell (STL, 3MF, STEP, .formply …).
+    /// A model that can be printed or designed (STL, 3MF, STEP, .formply …).
     Model(ModelFormat),
     /// Eine fertig geslicte Druckdatei.
     Print(PrintFormat),
@@ -38,7 +38,7 @@ pub enum PrintFormat {
 }
 
 impl Kind {
-    /// Die Art nach der Dateiendung (Groß-/Kleinschreibung egal).
+    /// The kind by the file extension (case does not matter).
     pub fn of(name: &str) -> Kind {
         let lower = name.to_ascii_lowercase();
         let ext = lower.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
@@ -62,12 +62,12 @@ impl Kind {
         }
     }
 
-    /// Modell oder Druckdatei: Dateien, um die es in der Bibliothek geht.
+    /// Model or print file: the files the library is about.
     pub fn is_printable(self) -> bool {
         matches!(self, Kind::Model(_) | Kind::Print(_))
     }
 
-    /// Kurzer Name für Anzeige und Filter, z. B. "STL" oder "G-Code".
+    /// A short name for display and filters, e.g. "STL" or "G-Code".
     pub fn label(self) -> &'static str {
         use ModelFormat::*;
         match self {
@@ -90,8 +90,8 @@ impl Kind {
     }
 }
 
-/// Unterordner, die zu einem Modell gehören und keine eigene Kategorie sind, wie Download-
-/// Seiten sie anlegen ("files", "images" …). Ihr Inhalt zählt zum Modell darüber.
+/// Subfolders that belong to a model and are no category of their own, as download sites
+/// create them ("files", "images" …). Their content counts towards the model above.
 pub fn is_part_folder(name: &str) -> bool {
     const NAMES: &[&str] = &[
         "files",
@@ -144,7 +144,7 @@ pub fn is_part_folder(name: &str) -> bool {
     NAMES.contains(&n.as_str())
 }
 
-/// Dateien und Ordner, die der Vault nie anfasst (versteckt, Sync- und Systemordner).
+/// Files and folders the Vault never touches (hidden, sync and system folders).
 pub fn is_ignored(name: &str) -> bool {
     name.starts_with('.')
         || name.starts_with("~$")

@@ -1,6 +1,6 @@
-//! Vorschaubilder für FormPly3D Vault: STL, OBJ und 3MF lesen und ohne Grafikkarte zeichnen.
-//! Mehrere Teile eines Modells (eine Figur aus fünf STLs) liegen dabei nebeneinander wie auf
-//! der Druckplatte.
+//! Preview pictures for FormPly3D Vault: reading STL, OBJ and 3MF and drawing them without
+//! a graphics card. Several parts of a model (a figure made of five STLs) lie side by side
+//! as on the print plate.
 
 pub mod mesh;
 pub mod raster;
@@ -10,11 +10,11 @@ pub use raster::{Image, Prepared, Style, render, render_prepared};
 
 use std::path::Path;
 
-/// Höchstens so viele Teile kommen auf ein Vorschaubild (die größten).
+/// At most this many parts go onto one preview picture (the biggest).
 pub const MAX_PARTS: usize = 16;
 
-/// Legt die Teile nebeneinander auf eine gedachte Druckplatte: jedes steht auf Z = 0, die
-/// größten zuerst, in Reihen ungefähr so breit wie tief.
+/// Lays the parts side by side on an imagined print plate: each stands on Z = 0, the
+/// biggest first, in rows about as wide as deep.
 pub fn plate(parts: Vec<Mesh>) -> Mesh {
     let mut items: Vec<(Mesh, [f32; 3])> = parts
         .into_iter()
@@ -51,8 +51,8 @@ pub fn plate(parts: Vec<Mesh>) -> Mesh {
     out
 }
 
-/// Blick für ein Modell aus `parts` Teilen: mehrere Teile etwas steiler von oben, damit
-/// sie sich weniger verdecken.
+/// The view for a model of `parts` parts: several parts a little steeper from above, so
+/// they hide each other less.
 pub fn style_for(parts: usize, base: &Style) -> Style {
     let mut s = base.clone();
     if parts > 1 {
@@ -61,8 +61,8 @@ pub fn style_for(parts: usize, base: &Style) -> Style {
     s
 }
 
-/// Höhe über dem Boden, aus der ein Modell gut zu sehen ist: flache Teile (Schilder,
-/// Wappen, Untersetzer) von weit oben, mehrere Teile etwas steiler, sonst schräg.
+/// The height above the ground from which a model shows well: flat parts (signs, crests,
+/// coasters) from far above, several parts a little steeper, otherwise at an angle.
 pub fn suggested_elevation(mesh: &Mesh, parts: usize) -> f32 {
     let base = if parts > 1 { 38.0 } else { 28.0 };
     let Some((lo, hi)) = mesh.bounds() else { return base };
@@ -77,13 +77,13 @@ pub fn suggested_elevation(mesh: &Mesh, parts: usize) -> f32 {
     }
 }
 
-/// Vorschau für die Dateien eines Modells. Dateien ohne Netz-Leser oder mit Fehlern werden
-/// übersprungen; `None`, wenn keine einzige lesbar war.
+/// The preview for a model's files. Files without a mesh reader or with errors are
+/// skipped; `None` when not a single one could be read.
 pub fn render_files<P: AsRef<Path>>(files: &[P], style: &Style) -> Option<Image> {
     render_parts(load_parts(files), style)
 }
 
-/// Vorschau für schon geladene Teile (siehe [`load_parts`]); `None` ohne Teile.
+/// The preview for parts already loaded (see [`load_parts`]); `None` without parts.
 pub fn render_parts(parts: Vec<Mesh>, style: &Style) -> Option<Image> {
     if parts.is_empty() {
         return None;
@@ -95,12 +95,12 @@ pub fn render_parts(parts: Vec<Mesh>, style: &Style) -> Option<Image> {
     Some(render(&plate, &s))
 }
 
-/// Die Netze aller Dateien (ZIPs liefern mehrere); unlesbare werden übersprungen.
+/// The meshes of all files (ZIPs give several); unreadable ones are skipped.
 pub fn load_parts<P: AsRef<Path>>(files: &[P]) -> Vec<Mesh> {
     files.iter().filter_map(|f| load_all(f.as_ref()).ok()).flatten().filter(|m| !m.is_empty()).collect()
 }
 
-/// Ob es für diese Datei einen Netz-Leser gibt.
+/// Whether there is a mesh reader for this file.
 pub fn can_render(name: &str) -> bool {
     let n = name.to_ascii_lowercase();
     n.ends_with(".stl") || n.ends_with(".obj") || n.ends_with(".3mf") || n.ends_with(".zip")

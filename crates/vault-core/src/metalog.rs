@@ -1,18 +1,18 @@
-//! Gemeinsame Metadaten: Tags, Notizen, Favoriten, Titelbilder und aufgeteilte Ordner, für
-//! alle Geräte einer Bibliothek.
+//! Shared metadata: tags, notes, favourites, covers and split folders, for all devices of
+//! one library.
 //!
-//! Jedes Gerät schreibt seine Änderungen nur an seine eigene Datei
-//! `<Bibliothek>/.formply-vault/meta/<Gerät>.jsonl` (eine JSON-Zeile je Änderung, nur
-//! angehängt). Alle Geräte lesen alle Dateien und kommen so zum selben Stand: Pro Modell und
-//! Feld gilt die jüngste Änderung, bei Tags pro Tag das jüngste Hinzufügen oder Entfernen.
+//! Every device writes its changes only to its own file
+//! `<library>/.formply-vault/meta/<device>.jsonl` (one JSON line per change, append-only).
+//! All devices read all files and so arrive at the same state: per model and field the
+//! latest change counts, for tags per tag the latest adding or removing.
 //!
-//! Weil jede Datei nur einen Schreiber hat, gibt es keine Konflikte, egal ob die Dateien über
-//! eine Netzwerkfreigabe (Bibliothek auf der NAS) oder über FormPly3D Sync (Bibliothek auf
-//! jedem PC) zu den anderen Geräten kommen.
+//! Because every file has only one writer there are no conflicts, whether the files reach
+//! the other devices through a network share (library on the NAS) or through FormPly3D
+//! Sync (library on every computer).
 //!
-//! Mit einem Schlüssel ([`Seal`], aus der Sync-Passphrase) wird jede Zeile verschlüsselt
-//! (`enc:` davor). Liegt die Marke [`LOCK_FILE`] im Ordner, zählen nur noch verschlüsselte
-//! Zeilen: Wer die Passphrase nicht hat, kann nichts lesen und nichts unterschieben.
+//! With a key ([`Seal`], from the sync passphrase) every line is encrypted (`enc:` in
+//! front). Once the marker [`LOCK_FILE`] lies in the folder, only encrypted lines count:
+//! whoever lacks the passphrase can read nothing and slip nothing in.
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -22,36 +22,36 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// Ordner der Metadaten, relativ zur Bibliothek.
+/// The metadata folder, relative to the library.
 pub const META_DIR: &str = ".formply-vault/meta";
 
-/// Marke im Ordner der Metadaten: Sie sind verschlüsselt. Enthält [`LOCK_TEXT`], verschlüsselt,
-/// woran ein Gerät erkennt, ob seine Passphrase passt.
+/// The marker in the metadata folder: they are encrypted. It holds [`LOCK_TEXT`], encrypted,
+/// by which a device tells whether its passphrase fits.
 pub const LOCK_FILE: &str = "verschluesselt";
 const LOCK_TEXT: &[u8] = b"formply-vault/meta/v1";
 const SEALED: &str = "enc:";
 
-/// Verschließt und öffnet Zeilen, mit dem Schlüssel aus der Sync-Passphrase.
+/// Seals and opens lines, with the key from the sync passphrase.
 pub trait Seal: Send + Sync + std::fmt::Debug {
     fn seal(&self, plain: &[u8]) -> io::Result<String>;
-    /// `None`: nicht mit diesem Schlüssel verschlossen, oder verändert.
+    /// `None`: not sealed with this key, or altered.
     fn open(&self, sealed: &str) -> Option<Vec<u8>>;
 }
 
-/// Ob die Metadaten offen sind und zu diesem Gerät passen.
+/// Whether the metadata is open and fits this device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lock {
-    /// Unverschlüsselt.
+    /// Not encrypted.
     Open,
-    /// Verschlüsselt, und der Schlüssel dieses Geräts passt.
+    /// Encrypted, and this device's key fits.
     Unlocked,
-    /// Verschlüsselt, aber dieses Gerät hat keinen Schlüssel.
+    /// Encrypted, but this device has no key.
     Locked,
-    /// Verschlüsselt mit einer anderen Passphrase.
+    /// Encrypted with another passphrase.
     WrongKey,
 }
 
-/// Eine Änderung.
+/// One change.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", content = "v", rename_all = "snake_case")]
 pub enum Op {
@@ -59,30 +59,30 @@ pub enum Op {
     TagDel(String),
     Note(String),
     Fav(bool),
-    /// Titelbild von Hand gewählt (relativer Pfad) oder wieder automatisch (`None`).
+    /// The cover chosen by hand (relative path) or automatic again (`None`).
     Cover(Option<String>),
-    /// Ordner in Einzelmodelle aufgeteilt (`true`) oder wieder ein Modell (`false`). `k` ist
-    /// hier der Ordner, nicht ein Modellschlüssel.
+    /// A folder split into single models (`true`) or one model again (`false`). Here `k` is
+    /// the folder, not a model key.
     Split(bool),
-    /// Duplikat-Gruppe (`k` = voller SHA-256) „absichtlich doppelt“ (`true`) oder wieder
-    /// zeigen (`false`).
+    /// A duplicate group (`k` = full SHA-256) "intentionally twice" (`true`) or shown
+    /// again (`false`).
     DupIgnore(bool),
-    /// Voller SHA-256 einer Datei (`k` = relativer Pfad), so wie ein Gerät ihn bei der
-    /// Duplikat-Suche gelesen hat: Die anderen müssen sie nicht noch einmal lesen.
+    /// The full SHA-256 of a file (`k` = relative path), as a device read it in the duplicate
+    /// search: the others need not read it once more.
     FullHash { size: u64, mtime: i64, sha: String },
-    /// Eine Duplikat-Suche lief zu dieser Zeit (Unix-Sekunden); `k` ist leer.
+    /// A duplicate search ran at this time (Unix seconds); `k` is empty.
     DupScanned(i64),
 }
 
-/// Eine Zeile der Datei.
+/// One line of the file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Event {
-    /// Zeitpunkt in Millisekunden seit 1970. Der Schnappschuss beim ersten Einschalten
-    /// bekommt 1, damit jede echte Änderung später zählt.
+    /// The time in milliseconds since 1970. The snapshot at first switching on gets 1, so
+    /// every real change counts later.
     pub t: i64,
-    /// Gerät.
+    /// The device.
     pub d: String,
-    /// Modellschlüssel (`d:<ordner>`, `f:<datei>`) bzw. bei `split` der Ordner.
+    /// The model key (`d:<folder>`, `f:<file>`) or, for `split`, the folder.
     pub k: String,
     #[serde(flatten)]
     pub op: Op,
@@ -92,7 +92,7 @@ pub fn now_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
 }
 
-/// Der Endstand nach allen Änderungen aller Geräte.
+/// The final state after all changes of all devices.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct State {
     pub notes: HashMap<String, String>,
@@ -102,14 +102,14 @@ pub struct State {
     pub tags: HashMap<String, HashMap<String, (String, bool)>>,
     pub split: HashMap<String, bool>,
     pub dup_ignored: HashMap<String, bool>,
-    /// Pfad → (Größe, Änderungszeit, SHA-256).
+    /// Path → (size, modification time, SHA-256).
     pub full_hashes: HashMap<String, (u64, i64, String)>,
-    /// Die jüngste Duplikat-Suche irgendeines Geräts.
+    /// The latest duplicate search of any device.
     pub dup_scanned: Option<i64>,
 }
 
 impl State {
-    /// Spielt die Änderungen in zeitlicher Reihenfolge ab (gleiche Zeit: nach Gerät).
+    /// Replays the changes in order of time (same time: by device).
     pub fn replay(mut events: Vec<Event>) -> State {
         events.sort_by(|a, b| (a.t, &a.d).cmp(&(b.t, &b.d)));
         let mut s = State::default();
@@ -146,7 +146,7 @@ impl State {
     }
 }
 
-/// Die Metadaten-Dateien einer Bibliothek, aus Sicht eines Geräts.
+/// The metadata files of a library, as one device sees them.
 #[derive(Debug, Clone)]
 pub struct MetaLog {
     dir: PathBuf,
@@ -155,13 +155,13 @@ pub struct MetaLog {
 }
 
 impl MetaLog {
-    /// `device`: ein über alle Geräte eindeutiger Name (Rechnername plus Zufall).
+    /// `device`: a name unique across all devices (computer name plus a random part).
     pub fn new(root: &Path, device: &str) -> MetaLog {
         let device: String = device.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
         MetaLog { dir: root.join(META_DIR), device: if device.is_empty() { "geraet".into() } else { device }, seal: None }
     }
 
-    /// Mit Schlüssel: Was dieses Gerät schreibt, wird verschlüsselt.
+    /// With a key: what this device writes is encrypted.
     pub fn with_seal(mut self, seal: Arc<dyn Seal>) -> MetaLog {
         self.seal = Some(seal);
         self
@@ -171,7 +171,7 @@ impl MetaLog {
         self.seal.is_some()
     }
 
-    /// Ob die Metadaten verschlüsselt sind und der Schlüssel dieses Geräts passt.
+    /// Whether the metadata is encrypted and this device's key fits.
     pub fn lock(&self) -> Lock {
         let Ok(mark) = fs::read_to_string(self.dir.join(LOCK_FILE)) else {
             return Lock::Open;
@@ -183,13 +183,13 @@ impl MetaLog {
         }
     }
 
-    /// Verschlüsselt alles, was bisher offen dasteht: Alle Änderungen aller Geräte kommen
-    /// verschlüsselt in die eigene Datei, die offenen Dateien verschwinden, und die Marke
-    /// sagt allen Geräten, dass nur noch Verschlüsseltes zählt. Ohne Schlüssel, oder wenn
-    /// schon verschlüsselt, geschieht nichts.
+    /// Encrypts everything that stands open so far: all changes of all devices go encrypted
+    /// into this device's own file, the open files disappear, and the marker tells all
+    /// devices that only encrypted lines count from now on. Without a key, or when already
+    /// encrypted, nothing happens.
     ///
-    /// shortcut: was ein anderes Gerät genau während des Umstellens anhängt, geht verloren;
-    /// bei Bedarf über eine Sperrdatei abstimmen.
+    /// shortcut: what another device appends exactly during the switch is lost; coordinate
+    /// through a lock file if that is ever needed.
     pub fn encrypt_all(&self) -> io::Result<()> {
         let Some(seal) = &self.seal else { return Ok(()) };
         if self.lock() != Lock::Open {
@@ -207,7 +207,7 @@ impl MetaLog {
         fs::write(self.dir.join(LOCK_FILE), seal.seal(LOCK_TEXT)?)
     }
 
-    /// Die Zeilen der Datei für `events`, verschlüsselt, wenn ein Schlüssel da ist.
+    /// The file's lines for `events`, encrypted when there is a key.
     fn lines(&self, events: &[Event]) -> io::Result<String> {
         let mut buf = String::new();
         for e in events {
@@ -224,8 +224,8 @@ impl MetaLog {
         Ok(buf)
     }
 
-    /// Eine Zeile der Datei: verschlüsselt nur mit passendem Schlüssel, offen nur solange
-    /// die Metadaten nicht verschlüsselt sind.
+    /// One line of the file: encrypted only with a fitting key, open only as long as the
+    /// metadata is not encrypted.
     fn parse(&self, line: &str, locked: bool) -> Option<Event> {
         match line.strip_prefix(SEALED) {
             Some(sealed) => serde_json::from_slice(&self.seal.as_ref()?.open(sealed)?).ok(),
@@ -242,14 +242,14 @@ impl MetaLog {
         self.dir.join(format!("{}.jsonl", self.device))
     }
 
-    /// Ob dieses Gerät schon etwas geschrieben hat.
+    /// Whether this device has written anything yet.
     pub fn has_own(&self) -> bool {
         fs::metadata(self.own()).is_ok_and(|m| m.len() > 0)
     }
 
-    /// Hängt Änderungen an die eigene Datei an. Sind die Metadaten verschlüsselt und passt der
-    /// Schlüssel nicht, bleibt die Änderung auf diesem Gerät (die anderen würden sie ohnehin
-    /// nicht lesen).
+    /// Appends changes to this device's own file. If the metadata is encrypted and the key
+    /// does not fit, the change stays on this device (the others would not read it
+    /// anyway).
     pub fn append(&self, events: &[Event]) -> io::Result<()> {
         if events.is_empty() {
             return Ok(());
@@ -264,12 +264,12 @@ impl MetaLog {
         f.flush()
     }
 
-    /// Eine Änderung jetzt, von diesem Gerät.
+    /// A change now, from this device.
     pub fn event(&self, key: &str, op: Op) -> Event {
         Event { t: now_ms(), d: self.device.clone(), k: key.to_string(), op }
     }
 
-    /// Ändert sich, sobald irgendein Gerät etwas geschrieben hat (Namen, Größen, Zeiten).
+    /// Changes as soon as any device has written something (names, sizes, times).
     pub fn signature(&self) -> u64 {
         let mut h: u64 = 0xcbf2_9ce4_8422_2325;
         let Ok(rd) = fs::read_dir(&self.dir) else {
@@ -294,9 +294,9 @@ impl MetaLog {
         h
     }
 
-    /// Alle Änderungen aller Geräte. Unlesbare Zeilen (etwa eine halb geschriebene letzte
-    /// Zeile, während ein anderes Gerät gerade schreibt) werden übersprungen, ebenso alles,
-    /// was dieses Gerät nicht entschlüsseln kann.
+    /// All changes of all devices. Unreadable lines (say, a half-written last line while
+    /// another device is writing) are skipped, and so is everything this device cannot
+    /// decrypt.
     pub fn read_all(&self) -> Vec<Event> {
         let mut out = Vec::new();
         let locked = self.dir.join(LOCK_FILE).exists();

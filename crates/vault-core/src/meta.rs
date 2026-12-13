@@ -1,5 +1,5 @@
-//! Was in den Dateien selbst steckt: eingebettete Vorschaubilder und Druckdaten aus 3MF und
-//! G-Code (PrusaSlicer, Orca, Bambu Studio, Anycubic Slicer, Cura).
+//! What the files themselves hold: embedded preview pictures and print data from 3MF and
+//! G-code (PrusaSlicer, Orca, Bambu Studio, Anycubic Slicer, Cura).
 
 use base64::Engine;
 use quick_xml::Reader;
@@ -12,7 +12,7 @@ use std::path::Path;
 /// Ein eingebettetes Vorschaubild.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Thumbnail {
-    /// Bilddaten (PNG, JPEG oder QOI, siehe `format`).
+    /// Picture data (PNG, JPEG or QOI, see `format`).
     pub data: Vec<u8>,
     pub format: ImageFormat,
 }
@@ -36,7 +36,7 @@ impl ImageFormat {
     }
 }
 
-/// Druckdaten, soweit die Datei sie verrät. Alles optional.
+/// Print data, as far as the file gives it away. Everything optional.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct PrintInfo {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -47,15 +47,15 @@ pub struct PrintInfo {
     pub nozzle_mm: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub layer_mm: Option<f32>,
-    /// Geschätzte Druckzeit in Sekunden.
+    /// Estimated print time in seconds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub time_s: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub filament_g: Option<f32>,
-    /// Programm, das die Datei geschrieben hat.
+    /// The program that wrote the file.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub application: Option<String>,
-    /// Titel bzw. Urheber aus den 3MF-Metadaten.
+    /// Title and author from the 3MF metadata.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -99,7 +99,7 @@ impl PrintInfo {
     }
 }
 
-/// `1d 2h 38m 12s`, `38m 12s`, `02:15:00` oder Sekunden.
+/// `1d 2h 38m 12s`, `38m 12s`, `02:15:00` or seconds.
 fn parse_duration(s: &str) -> Option<u64> {
     let s = s.trim();
     if let Ok(n) = s.parse::<f64>() {
@@ -133,7 +133,7 @@ fn parse_duration(s: &str) -> Option<u64> {
 
 // ---------- 3MF ----------
 
-/// Vorschaubild und Druckdaten aus einer 3MF-Datei.
+/// Preview picture and print data from a 3MF file.
 pub fn read_3mf(path: &Path) -> io::Result<(Option<Thumbnail>, PrintInfo)> {
     let mut zip = zip::ZipArchive::new(BufReader::new(fs::File::open(path)?)).map_err(io::Error::other)?;
     let names: Vec<String> = zip.file_names().filter_map(|n| n.ok().map(|n| n.into_owned())).collect();
@@ -311,9 +311,9 @@ fn slice_info(b: &[u8], info: &mut PrintInfo) {
 
 // ---------- G-code ----------
 
-/// Größtes eingebettetes Vorschaubild und Druckdaten aus einem G-Code. Gelesen werden nur der
-/// Kopf (bis 4 MiB) und das Ende (die letzten 64 KiB, wo PrusaSlicer und Orca ihre
-/// Einstellungen ablegen).
+/// The largest embedded preview picture and the print data of a G-code file. Only the head
+/// (up to 4 MiB) and the end (the last 64 KiB, where PrusaSlicer and Orca put their
+/// settings) are read.
 pub fn read_gcode(path: &Path) -> io::Result<(Option<Thumbnail>, PrintInfo)> {
     let mut f = fs::File::open(path)?;
     let len = f.metadata()?.len();

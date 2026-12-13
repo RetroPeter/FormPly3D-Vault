@@ -1,6 +1,6 @@
-//! Duplikate: Kandidaten nach Fingerabdruck, gezeigt erst nach dem Vergleich des ganzen
-//! Inhalts; „absichtlich doppelt“ blendet eine Gruppe aus. Gesucht wird nur auf Wunsch
-//! ([`Library::verify_duplicates`]); das Ergebnis bleibt im Index, mit dem Zeitpunkt.
+//! Duplicates: candidates by fingerprint, shown only after the whole content was compared;
+//! "intentionally twice" hides a group. The search runs only on request
+//! ([`Library::verify_duplicates`]); the result stays in the index, with its time.
 
 use super::{FileRow, Library, Result, file_row, now, sha256_file};
 use crate::metalog::{Op, State};
@@ -12,21 +12,21 @@ use std::sync::atomic::Ordering;
 const DUP_IGNORED_KEY: &str = "dup_ignored";
 const DUP_SCANNED_KEY: &str = "dup_scanned_at";
 
-/// Geprüfte Duplikate.
+/// Checked duplicates.
 #[derive(Debug, Default, Clone)]
 pub struct Duplicates {
-    /// Gruppen mit gleichem Inhalt (ganz gelesen), die größten zuerst.
+    /// Groups with the same content (read in full), the biggest first.
     pub groups: Vec<Vec<FileRow>>,
-    /// Kandidaten, die noch nicht ganz gelesen sind.
+    /// Candidates that are not read in full yet.
     pub pending: usize,
-    /// Gruppen, die als „absichtlich doppelt“ ausgeblendet sind.
+    /// Groups hidden as "intentionally twice".
     pub ignored: usize,
-    /// Wann zuletzt gesucht wurde (Unix-Sekunden); `None`: noch nie.
+    /// When the last search ran (Unix seconds); `None`: never yet.
     pub scanned_at: Option<i64>,
 }
 
 impl Library {
-    /// Duplikat-Gruppen (voller SHA-256), die als „absichtlich doppelt“ markiert sind.
+    /// Duplicate groups (full SHA-256) marked as "intentionally twice".
     pub fn dup_ignored(&self) -> Result<HashSet<String>> {
         Ok(self.setting(DUP_IGNORED_KEY)?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default())
     }
@@ -37,8 +37,8 @@ impl Library {
         self.set_setting(DUP_IGNORED_KEY, &serde_json::to_string(&v).unwrap_or_default())
     }
 
-    /// Markiert eine Duplikat-Gruppe als „absichtlich doppelt“ (wird nicht mehr gezeigt) oder
-    /// nimmt die Markierung zurück.
+    /// Marks a group of duplicates as "intentionally twice" (no longer shown) or takes the
+    /// mark back.
     pub fn set_dup_ignored(&mut self, sha: &str, on: bool) -> Result<()> {
         let mut set = self.dup_ignored()?;
         let changed = if on { set.insert(sha.to_string()) } else { set.remove(sha) };
@@ -49,9 +49,9 @@ impl Library {
         Ok(())
     }
 
-    /// Duplikate, deren ganzer Inhalt geprüft gleich ist (siehe
-    /// [`Library::verify_duplicates`]), die größten zuerst. `FileRow::sha256` ist in den
-    /// Gruppen der volle SHA-256 (gleich für die ganze Gruppe).
+    /// Duplicates whose whole content was checked to be the same (see
+    /// [`Library::verify_duplicates`]), the biggest first. In the groups, `FileRow::sha256`
+    /// is the full SHA-256 (the same for the whole group).
     pub fn duplicates(&self) -> Result<Duplicates> {
         let candidates = self.duplicate_candidates()?;
         let full = self.full_hashes()?;
@@ -89,8 +89,8 @@ impl Library {
         Ok(v)
     }
 
-    /// Dateien, die nach dem Fingerabdruck doppelt sein könnten, aber noch nicht ganz gelesen
-    /// wurden.
+    /// Files that could be duplicates by their fingerprint but were not read in full
+    /// yet.
     pub fn unverified_duplicates(&self) -> Result<Vec<FileRow>> {
         let full = self.full_hashes()?;
         Ok(self
@@ -100,9 +100,9 @@ impl Library {
             .collect())
     }
 
-    /// Liest die Kandidaten aus [`Library::unverified_duplicates`] ganz und merkt sich ihren
-    /// SHA-256. Nur diese Dateien werden gelesen, nicht die ganze Bibliothek; jede nur einmal,
-    /// bis sie sich ändert.
+    /// Reads the candidates from [`Library::unverified_duplicates`] in full and remembers
+    /// their SHA-256. Only these files are read, not the whole library; each only once, until
+    /// it changes.
     pub fn verify_duplicates(&mut self, progress: &Progress) -> Result<()> {
         let todo = self.unverified_duplicates()?;
         progress.reset();
@@ -121,15 +121,15 @@ impl Library {
         self.conn.execute("DELETE FROM fullhash WHERE rel NOT IN (SELECT rel FROM files)", [])?;
         let at = now();
         self.set_setting(DUP_SCANNED_KEY, &at.to_string())?;
-        // die anderen Geräte einer NAS-Bibliothek übernehmen das Ergebnis, statt neu zu lesen
+        // the other devices of a NAS library take over the result instead of reading again
         shared.push((String::new(), Op::DupScanned(at)));
         self.log(shared);
         Ok(())
     }
 
-    /// Übernimmt, was andere Geräte bei ihrer Duplikat-Suche gelesen haben (Prüfsummen von
-    /// Dateien, die sich seither nicht geändert haben, und wann sie gesucht haben). Gibt
-    /// zurück, wie viel sich geändert hat.
+    /// Takes over what other devices read in their duplicate search (checksums of files that
+    /// have not changed since, and when they searched). Returns how much has
+    /// changed.
     pub(super) fn merge_duplicate_search(&mut self, state: &State) -> Result<usize> {
         let mut n = 0;
         for (rel, (size, mtime, sha)) in &state.full_hashes {

@@ -1,9 +1,13 @@
 name: Mac-Build
 
-# Nur auf Knopfdruck (Actions > Mac-Build > Run workflow), damit Pushes keine
-# Build-Minuten verbrauchen. Baut FormPly3D Vault.app für Apple-Chips und Intel-Macs als DMG.
+# Only on request (Actions > Mac-Build > Run workflow), so pushes use no build
+# minutes. Builds FormPly3D Vault.app for Apple silicon and Intel Macs as a DMG.
 on:
   workflow_dispatch:
+
+# only reads the code; the build is handed over as an artifact
+permissions:
+  contents: read
 
 jobs:
   macos:

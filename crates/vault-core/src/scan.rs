@@ -1,18 +1,18 @@
-//! Den Bibliotheksordner einlesen und zu Modellen gruppieren.
+//! Reading the library folder and grouping it into models.
 //!
-//! **Pro Ordner:** Ein Ordner, der selbst 3D- oder Druckdateien enthält und keine Unterordner
-//! mit weiteren Modellen hat, ist *ein* Modell, mit allen Dateien darin (Teile, Fotos,
-//! Anleitungen). Die Ordner darüber sind Kategorien. Unterordner wie `files` oder `images`
-//! zählen zum Modell darüber. Lose Dateien in einem Ordner, der auch Modell-Unterordner hat,
-//! und lose Dateien direkt im Bibliotheksordner werden jeweils ein eigenes Modell.
+//! **Per folder:** a folder that itself holds 3D or print files and has no subfolders with
+//! further models is *one* model, with all the files in it (parts, photos, instructions).
+//! The folders above it are categories. Subfolders like `files` or `images` count towards
+//! the model above. Loose files in a folder that also has model subfolders, and loose files
+//! right in the library folder, each become a model of their own.
 //!
-//! **Pro Datei:** Jede 3D- oder Druckdatei ist ein Modell, Ordner sind nur Kategorien. Ein Bild
-//! mit demselben Namen (`kopf.stl` + `kopf.png`) wird ihr Titelbild.
+//! **Per file:** every 3D or print file is a model, folders are only categories. A picture
+//! of the same name (`kopf.stl` + `kopf.png`) becomes its cover.
 //!
-//! Ein ZIP, das 3D-Dateien enthält, gilt wie eine Modelldatei.
+//! A ZIP that holds 3D files counts like a model file.
 //!
-//! Ordner, die der Nutzer „in Einzelmodelle aufgeteilt“ hat, sind im Modus „Pro Ordner“ eine
-//! Kategorie: Jede Datei darin wird ein eigenes Modell.
+//! Folders the user "split into single models" are a category in "per folder" mode: every
+//! file in them becomes a model of its own.
 
 use crate::kinds::{Kind, is_ignored, is_part_folder};
 use serde::{Deserialize, Serialize};
@@ -23,16 +23,16 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 use std::time::UNIX_EPOCH;
 
-/// Wie weit ein Einlesen ist, für die Anzeige. Wird aus dem Hintergrund-Thread gezählt.
+/// How far a scan is, for display. Counted from the background thread.
 #[derive(Debug, Default)]
 pub struct Progress {
-    /// 0 = Ordner durchsuchen, 1 = neue und geänderte Dateien lesen, 2 = Index schreiben.
+    /// 0 = searching the folders, 1 = reading new and changed files, 2 = writing the index.
     pub phase: AtomicU8,
     /// Gelesene Ordner.
     pub dirs: AtomicUsize,
     /// Gefundene Dateien.
     pub files: AtomicUsize,
-    /// Zu lesende (neue oder geänderte) Dateien und davon schon gelesene.
+    /// The (new or changed) files to read, and how many of them are read already.
     pub to_read: AtomicUsize,
     pub read: AtomicUsize,
 }
@@ -46,8 +46,8 @@ impl Progress {
     }
 }
 
-/// Ergebnis des Durchsuchens: die Modelle und die Ordner, die nicht lesbar waren (relative
-/// Pfade). Was in einem unlesbaren Ordner lag, darf nicht als gelöscht gelten.
+/// The result of the search: the models and the folders that could not be read (relative
+/// paths). What lay in an unreadable folder must not count as deleted.
 #[derive(Debug, Default)]
 pub struct ScanResult {
     pub models: Vec<ScannedModel>,
@@ -60,25 +60,25 @@ pub struct ScanResult {
 /// is not opened again (on a NAS each one is a trip over the network).
 pub type ZipCache = HashMap<String, (u64, i64, bool)>;
 
-/// Wie Dateien zu Modellen werden.
+/// How files become models.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GroupMode {
-    /// Ein Ordner = ein Modell (Standard; eine Figur besteht meist aus mehreren STLs).
+    /// One folder = one model (default; a figure mostly consists of several STLs).
     #[default]
     PerFolder,
-    /// Jede Datei ist ein eigenes Modell, Ordner werden ignoriert.
+    /// Every file is a model of its own, folders are ignored.
     PerFile,
 }
 
-/// Eine Datei, wie sie auf der Platte liegt.
+/// A file as it lies on disk.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScannedFile {
-    /// Pfad relativ zum Bibliotheksordner, mit `/` getrennt.
+    /// The path relative to the library folder, separated by `/`.
     pub rel: String,
     pub kind: Kind,
     pub size: u64,
-    /// Änderungszeit in Sekunden seit 1970.
+    /// Modification time in seconds since 1970.
     pub mtime: i64,
 }
 
@@ -91,19 +91,19 @@ impl ScannedFile {
 /// Ein gefundenes Modell.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScannedModel {
-    /// Bleibt gleich, solange Ordner bzw. Datei gleich heißen: `d:<ordner>` oder `f:<datei>`.
+    /// Stays the same as long as the folder or file keeps its name: `d:<folder>` or `f:<file>`.
     pub key: String,
     pub name: String,
     /// Kategorien von oben nach unten, z. B. `["Figuren", "Tiere"]`.
     pub category: Vec<String>,
     /// Alle Dateien des Modells, druckbare zuerst, dann nach Pfad.
     pub files: Vec<ScannedFile>,
-    /// Vorgeschlagenes Titelbild (relativer Pfad eines Bildes), falls eines dabei ist.
+    /// The suggested cover (relative path of a picture), if there is one.
     pub cover: Option<String>,
 }
 
 impl ScannedModel {
-    /// Die druckbaren Dateien (Modelle und Druckdateien).
+    /// The printable files (models and print files).
     pub fn parts(&self) -> impl Iterator<Item = &ScannedFile> {
         self.files.iter().filter(|f| f.kind.is_printable() || f.kind == Kind::Archive)
     }
@@ -116,18 +116,18 @@ struct Dir {
     children: Vec<usize>,
 }
 
-/// Liest `root` ein und liefert die Modelle, sortiert nach Kategorie und Name.
+/// Reads `root` and returns the models, sorted by category and name.
 pub fn scan(root: &Path, mode: GroupMode) -> io::Result<Vec<ScannedModel>> {
     scan_with(root, mode, &HashSet::new())
 }
 
-/// Wie [`scan`]; die Ordner in `split` (relative Pfade) werden in Einzelmodelle aufgeteilt.
+/// Like [`scan`]; the folders in `split` (relative paths) are split into single models.
 pub fn scan_with(root: &Path, mode: GroupMode, split: &HashSet<String>) -> io::Result<Vec<ScannedModel>> {
     Ok(scan_full(root, mode, split, &ZipCache::new(), &Progress::default())?.models)
 }
 
-/// Wie [`scan_with`], mit Fortschritt und der Liste der Ordner, die nicht lesbar waren; was
-/// `known` über unveränderte ZIPs weiß, wird nicht neu gelesen.
+/// Like [`scan_with`], with progress and the list of folders that could not be read; what
+/// `known` knows about unchanged ZIPs is not read again.
 pub fn scan_full(root: &Path, mode: GroupMode, split: &HashSet<String>, known: &ZipCache, progress: &Progress) -> io::Result<ScanResult> {
     let mut dirs = vec![Dir { name: String::new(), comps: vec![], files: vec![], children: vec![] }];
     let mut unreadable = Vec::new();
@@ -188,7 +188,7 @@ fn read_dir_tree(dir: &Path, idx: usize, dirs: &mut Vec<Dir>, unreadable: &mut V
     Ok(())
 }
 
-/// Druckbar im Sinne der Bibliothek: Modell, Druckdatei oder ZIP mit Modellen darin.
+/// Printable in the library's sense: a model, a print file or a ZIP with models in it.
 fn printable(root: &Path, f: &ScannedFile, zips: &mut HashMap<String, bool>) -> bool {
     match f.kind {
         k if k.is_printable() => true,
@@ -197,7 +197,7 @@ fn printable(root: &Path, f: &ScannedFile, zips: &mut HashMap<String, bool>) -> 
     }
 }
 
-/// Ob ein ZIP 3D- oder Druckdateien enthält (nur das Verzeichnis wird gelesen).
+/// Whether a ZIP holds 3D or print files (only its directory is read).
 pub fn zip_has_models(path: &Path) -> bool {
     let Ok(file) = fs::File::open(path) else {
         return false;
@@ -208,7 +208,7 @@ pub fn zip_has_models(path: &Path) -> bool {
     zip.file_names().filter_map(Result::ok).any(|n| Kind::of(&n).is_printable())
 }
 
-/// Dateien eines Ordners samt seiner Teile-Unterordner (`files`, `images` …), rekursiv.
+/// The files of a folder with its part subfolders (`files`, `images` …), recursively.
 fn merged_files<'a>(dirs: &'a [Dir], idx: usize, out: &mut Vec<&'a ScannedFile>) {
     out.extend(dirs[idx].files.iter());
     for &c in &dirs[idx].children {
@@ -291,7 +291,7 @@ pub fn display_name(stem: &str) -> String {
     if s.is_empty() { stem.to_string() } else { s }
 }
 
-/// Titelbild: ein Bild mit sprechendem Namen (Cover, Foto, Render …), sonst das erste Bild.
+/// The cover: a picture with a telling name (Cover, Foto, Render …), otherwise the first picture.
 fn pick_cover(files: &[ScannedFile]) -> Option<String> {
     const HINTS: &[&str] = &["cover", "titel", "title", "foto", "photo", "render", "preview", "vorschau", "thumb", "main"];
     let images: Vec<&ScannedFile> = files.iter().filter(|f| f.kind == Kind::Image).collect();
@@ -305,7 +305,7 @@ fn pick_cover(files: &[ScannedFile]) -> Option<String> {
         .map(|f| f.rel.clone())
 }
 
-/// Absoluter Pfad einer Bibliotheksdatei.
+/// The absolute path of a library file.
 pub fn abs(root: &Path, rel: &str) -> PathBuf {
     rel.split('/').fold(root.to_path_buf(), |p, c| p.join(c))
 }

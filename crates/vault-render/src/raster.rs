@@ -1,10 +1,10 @@
-//! Ein kleiner Software-Renderer: Dreiecke schräg von oben, weich schattiert, kantengeglättet,
-//! auf transparentem Grund. Keine Grafikkarte nötig.
+//! A small software renderer: triangles at an angle from above, softly shaded,
+//! anti-aliased, on a transparent ground. No graphics card needed.
 
 use crate::mesh::Mesh;
 use std::collections::HashMap;
 
-/// Ein RGBA-Bild (nicht vormultipliziert), Zeile für Zeile.
+/// An RGBA picture (not premultiplied), row by row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Image {
     pub width: u32,
@@ -13,7 +13,7 @@ pub struct Image {
 }
 
 impl Image {
-    /// Anteil der Pixel, auf denen etwas zu sehen ist.
+    /// The share of pixels on which something shows.
     pub fn coverage(&self) -> f32 {
         let n = self.rgba.chunks(4).filter(|p| p[3] > 0).count();
         n as f32 / (self.width * self.height) as f32
@@ -34,22 +34,22 @@ impl Image {
     }
 }
 
-/// Aussehen der Vorschau.
+/// The look of the preview.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Style {
-    /// Kantenlänge des quadratischen Bildes in Pixeln.
+    /// Edge length of the square picture in pixels.
     pub size: u32,
-    /// Farbe unten und oben im Bild (linear verlaufend), RGB 0..1.
+    /// The colour at the bottom and the top of the picture (a linear gradient), RGB 0..1.
     pub color_bottom: [f32; 3],
     pub color_top: [f32; 3],
-    /// Blickrichtung: Drehung um die Hochachse und Höhe über dem Boden, in Grad.
+    /// Viewing direction: turn about the vertical axis and height above the ground, in degrees.
     pub azimuth: f32,
     pub elevation: f32,
-    /// Freier Rand, Anteil der Bildgröße.
+    /// Free margin, as a share of the picture size.
     pub margin: f32,
-    /// Abtastungen je Pixel und Achse (Kantenglättung): 3 = scharf, 1 = schnell.
+    /// Samples per pixel and axis (anti-aliasing): 3 = sharp, 1 = fast.
     pub supersample: u32,
-    /// Wie viele Threads zeichnen (1 = nur der aufrufende).
+    /// How many threads draw (1 = only the calling one).
     pub threads: usize,
 }
 
@@ -105,12 +105,12 @@ fn norm(a: V) -> V {
     if l > 0.0 { mul(a, 1.0 / l) } else { a }
 }
 
-/// Ein Netz, fertig zum Zeichnen: Flächen- und Eckennormalen sind einmal berechnet, damit
-/// ein Bild aus anderem Blickwinkel nur noch zeichnen muss (Drehen in der Vorschau).
+/// A mesh, ready to draw: face and corner normals are computed once, so a picture from
+/// another angle only has to draw (turning in the preview).
 #[derive(Debug, Clone, Default)]
 pub struct Prepared {
     tris: Vec<[V; 3]>,
-    /// Normale je Ecke (weich, an scharfen Kanten die Flächennormale).
+    /// The normal per corner (soft; at sharp edges the face normal).
     normals: Vec<[V; 3]>,
 }
 
@@ -170,9 +170,9 @@ impl Prepared {
         self.tris.len()
     }
 
-    /// Ein grobes Abbild für das flüssige Drehen: Ecken werden auf ein Raster mit `cells`
-    /// Zellen entlang der längsten Seite zusammengezogen, Dreiecke, die dabei zerfallen,
-    /// fallen weg. Die Normalen bleiben die des feinen Netzes.
+    /// A rough stand-in for smooth turning: corners are pulled together onto a grid with
+    /// `cells` cells along the longest side, and triangles that collapse on the way drop
+    /// out. The normals stay those of the fine mesh.
     pub fn simplified(&self, cells: u32) -> Prepared {
         if self.tris.is_empty() {
             return Prepared::default();
@@ -230,12 +230,12 @@ fn bounds(tris: &[[V; 3]]) -> (V, V) {
     (lo, hi)
 }
 
-/// Zeichnet das Netz (Z zeigt nach oben, wie beim 3D-Druck).
+/// Draws the mesh (Z points up, as in 3D printing).
 pub fn render(mesh: &Mesh, style: &Style) -> Image {
     render_prepared(&Prepared::new(mesh), style)
 }
 
-/// Zeichnet ein vorbereitetes Netz; mehrmals aus verschiedenen Winkeln ist das billig.
+/// Draws a prepared mesh; doing so several times from different angles is cheap.
 pub fn render_prepared(p: &Prepared, style: &Style) -> Image {
     let ss = style.supersample.clamp(1, 4);
     let size = style.size.max(8);
@@ -328,8 +328,8 @@ struct Light {
     w: u32,
 }
 
-/// Zeichnet alle Dreiecke in einen Streifen von Zeilen ab `y_lo` (`color`/`depth` sind
-/// genau dieser Streifen).
+/// Draws all triangles into a strip of rows from `y_lo` on (`color`/`depth` are exactly
+/// this strip).
 fn draw_band(screen: &[[V; 3]], normals: &[[V; 3]], l: &Light, y_lo: u32, color: &mut [V], depth: &mut [f32]) {
     let w = l.w;
     let y_hi = y_lo + (depth.len() / w as usize) as u32 - 1;

@@ -1,4 +1,4 @@
-//! Windows: Programmsymbol und Versionsangaben in der .exe.
+//! Windows: the program icon and the version details in the .exe.
 
 fn main() {
     println!("cargo:rerun-if-changed=assets/formply3d-vault.ico");
@@ -13,8 +13,8 @@ fn main() {
     res.set_icon("assets/formply3d-vault.ico")
         .set("ProductName", "FormPly3D Vault")
         .set("FileDescription", "FormPly3D Vault – Bibliothek für 3D-Druck-Dateien")
-        .set("CompanyName", "Peter Schäfer (Peter Klecks)")
-        .set("LegalCopyright", "© 2026 Peter Schäfer (Peter Klecks), GNU AGPL v3 oder später")
+        .set("CompanyName", "Peter Schäfer (RetroPeter)")
+        .set("LegalCopyright", "© 2026 Peter Schäfer (RetroPeter), GNU AGPL v3 oder später")
         .set("OriginalFilename", "FormPly3D-Vault.exe");
     if let Err(e) = res.compile() {
         println!("cargo:warning=Windows-Ressourcen nicht eingebunden: {e}");

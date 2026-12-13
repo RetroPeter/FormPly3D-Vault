@@ -1,13 +1,13 @@
-//! Gemeinsame Metadaten mit den anderen Geräten (siehe [`crate::metalog`]): was dieses Gerät
-//! ändert, wird angehängt; was alle geschrieben haben, wird in den Index übernommen.
+//! Shared metadata with the other devices (see [`crate::metalog`]): what this device
+//! changes is appended; what all of them wrote is taken into the index.
 
 use super::{Library, Result};
 use crate::metalog::{Event, MetaLog, Op, State};
 use rusqlite::params;
 use std::collections::{HashMap, HashSet};
 
-/// Setzt oder entfernt die Einträge in `set` nach dem Endstand `flags`; sagt, ob sich etwas
-/// geändert hat.
+/// Sets or removes the entries in `set` according to the final state `flags`; says whether
+/// anything changed.
 fn merge_flags(set: &mut HashSet<String>, flags: &HashMap<String, bool>) -> bool {
     let before = set.clone();
     for (k, on) in flags {
@@ -21,7 +21,7 @@ fn merge_flags(set: &mut HashSet<String>, flags: &HashMap<String, bool>) -> bool
 }
 
 impl Library {
-    /// Schaltet die gemeinsamen Metadaten ein (`Some`) oder aus.
+    /// Switches the shared metadata on (`Some`) or off.
     pub fn set_journal(&mut self, log: Option<MetaLog>) {
         self.journal = log;
     }
@@ -48,17 +48,17 @@ impl Library {
         }
     }
 
-    /// Schreibt Änderungen dieses Geräts in die gemeinsamen Metadaten. Klappt das nicht (etwa
-    /// weil die NAS gerade nicht erreichbar ist), bleibt die Änderung lokal erhalten.
+    /// Writes this device's changes into the shared metadata. If that fails (say, because the
+    /// NAS cannot be reached right now), the change is kept locally.
     pub(super) fn log(&self, ops: Vec<(String, Op)>) {
         let Some(j) = &self.journal else { return };
         let ev: Vec<Event> = ops.into_iter().map(|(k, op)| j.event(&k, op)).collect();
         let _ = j.append(&ev);
     }
 
-    /// Beim ersten Einschalten auf diesem Gerät: Was es schon an Tags, Notizen, Favoriten,
-    /// Titelbildern und Aufteilungen hat, geht an die anderen. Mit Zeitpunkt 1, damit jede
-    /// spätere echte Änderung (auch von anderen Geräten) Vorrang hat.
+    /// On first switching it on on this device: the tags, notes, favourites, covers and
+    /// splits it already has go to the others. With time 1, so every later real change
+    /// (from other devices too) takes precedence.
     pub fn export_snapshot(&mut self) -> Result<()> {
         let Some(j) = &self.journal else {
             return Ok(());
@@ -101,9 +101,9 @@ impl Library {
         Ok(())
     }
 
-    /// Übernimmt den gemeinsamen Stand aller Geräte in den Index. Gibt zurück, ob sich etwas
-    /// geändert hat und ob sich die aufgeteilten Ordner geändert haben (dann muss neu
-    /// eingelesen werden).
+    /// Takes the shared state of all devices into the index. Returns whether anything changed
+    /// and whether the split folders changed (then the library has to be read
+    /// again).
     pub fn apply_journal(&mut self) -> Result<(bool, bool)> {
         let events = match &self.journal {
             Some(j) => j.read_all(),
@@ -112,8 +112,8 @@ impl Library {
         self.apply_events(events)
     }
 
-    /// Wie [`Library::apply_journal`], mit schon gelesenen Änderungen (etwa aus einem
-    /// Hintergrund-Thread, damit eine langsame NAS die Oberfläche nicht aufhält).
+    /// Like [`Library::apply_journal`], with changes already read (say, from a background
+    /// thread, so a slow NAS does not hold up the interface).
     pub fn apply_events(&mut self, events: Vec<Event>) -> Result<(bool, bool)> {
         let state = State::replay(events);
         let ids: HashMap<String, i64> = {

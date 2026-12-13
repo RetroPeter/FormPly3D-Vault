@@ -1,15 +1,15 @@
-//! Einstellungen und Ablageorte der App.
+//! The app's settings and storage places.
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use vault_core::{GroupMode, Sort};
 
-/// Ordner der App: Einstellungen, Index und Vorschau-Cache.
+/// The app's folders: settings, index and preview cache.
 ///
-/// Windows: `%APPDATA%\FormPly3D Vault` (Einstellungen) und `%LOCALAPPDATA%\FormPly3D Vault`
-/// (Index, Vorschaubilder). Mac: `~/Library/Application Support` bzw. `~/Library/Caches`. Sonst
-/// `~/.config` bzw. `~/.cache`. `FORMPLY_VAULT_HOME` legt alles
-/// in einen Ordner (Tests, portable Nutzung).
+/// Windows: `%APPDATA%\FormPly3D Vault` (settings) and `%LOCALAPPDATA%\FormPly3D Vault`
+/// (index, preview pictures). Mac: `~/Library/Application Support` and `~/Library/Caches`.
+/// Otherwise `~/.config` and `~/.cache`. `FORMPLY_VAULT_HOME` puts everything
+/// into one folder (tests, portable use).
 pub struct Dirs {
     pub config: PathBuf,
     pub data: PathBuf,
@@ -50,7 +50,7 @@ pub struct Prefs {
     /// Der Bibliotheksordner.
     pub library: Option<PathBuf>,
     pub mode: GroupMode,
-    /// Slicer-Programm; leer = der erste gefundene.
+    /// The slicer program; empty = the first one found.
     pub slicer: Option<PathBuf>,
     /// FormPly3D; leer = automatisch suchen.
     pub formply: Option<PathBuf>,
@@ -58,17 +58,17 @@ pub struct Prefs {
     pub tile: f32,
     pub sort: Sort,
     pub descending: bool,
-    /// Die Oberfläche auf Englisch.
+    /// The interface in English.
     pub english: bool,
-    /// Bilder im Modellordner und eingebettete 3MF-Bilder als Vorschau nehmen; aus = alles
-    /// selbst rendern.
+    /// Use pictures in the model folder and embedded 3MF pictures as previews; off = render
+    /// everything ourselves.
     pub local_previews: bool,
-    /// Breite der linken Seitenleiste in Punkten.
+    /// Width of the left side bar in points.
     pub sidebar: f32,
-    /// Aufgeklappte Kategorien (Pfad mit „/“). Zu Beginn ist nur die oberste Ebene zu sehen.
+    /// Unfolded categories (path with "/"). At first only the top level shows.
     pub expanded: std::collections::BTreeSet<String>,
-    /// Name dieses Geräts in den gemeinsamen Metadaten (Rechnername plus Zufall, einmal
-    /// erzeugt).
+    /// This device's name in the shared metadata (computer name plus a random part, made
+    /// once).
     pub device: String,
 }
 
@@ -120,7 +120,7 @@ impl Prefs {
     }
 }
 
-/// Englisch, wenn das System nicht Deutsch spricht (nur beim ersten Start).
+/// English when the system does not speak German (only at the first start).
 fn system_english() -> bool {
     let lang = ["LANG", "LC_ALL", "LC_MESSAGES"].iter().find_map(|k| std::env::var(k).ok()).unwrap_or_default();
     if !lang.is_empty() {
@@ -141,7 +141,7 @@ pub const SIDEBAR_MIN: f32 = 200.0;
 pub const SIDEBAR_MAX: f32 = 420.0;
 pub const SIDEBAR_DEFAULT: f32 = 240.0;
 
-/// "PETER-PC-3f9a1c": the computer's name and a random part, so two PCs with the same name
+/// "PETER-PC-3f9a1c": the computer's name and a random part, so two computers with the same name
 /// (or a reinstalled one) never share a metadata file.
 fn new_device_name() -> String {
     let host = std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| "PC".into());
@@ -153,9 +153,9 @@ fn new_device_name() -> String {
     format!("{host}-{:02x}{:02x}{:02x}", b[0], b[1], b[2])
 }
 
-/// Ob ein Ordner auf einem Netzlaufwerk liegt: ein `\\server\freigabe`-Pfad oder ein
-/// Laufwerksbuchstabe, hinter dem eine Freigabe steckt (Windows löst den beim Auflösen des
-/// Pfads zu `\\?\UNC\…` auf).
+/// Whether a folder lies on a network drive: a `\\server\share` path or a drive letter
+/// with a share behind it (Windows resolves that to `\\?\UNC\…` when resolving the
+/// path); on the Mac a share mounted under `/Volumes`.
 pub fn is_network(path: &std::path::Path) -> bool {
     let s = path.to_string_lossy();
     if s.starts_with(r"\\") && !s.starts_with(r"\\?\") && !s.starts_with(r"\\.\") {
@@ -164,8 +164,13 @@ pub fn is_network(path: &std::path::Path) -> bool {
     if s.starts_with(r"\\?\UNC\") {
         return true;
     }
+    // SMB, AFP, NFS and WebDAV shares are mounted without MNT_LOCAL
+    #[cfg(target_os = "macos")]
+    if nix::sys::statfs::statfs(path).is_ok_and(|fs| !fs.flags().contains(nix::mount::MntFlags::MNT_LOCAL)) {
+        return true;
+    }
     cfg!(windows) && std::fs::canonicalize(path).is_ok_and(|c| c.to_string_lossy().starts_with(r"\\?\UNC\"))
 }
 
-/// Kachelgrößen: klein, mittel, groß.
+/// Tile sizes: small, medium, large.
 pub const TILE_SIZES: [f32; 3] = [150.0, 190.0, 250.0];

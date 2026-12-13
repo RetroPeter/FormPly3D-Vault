@@ -1,7 +1,7 @@
-//! Die Piktogramme von FormPly3D (Stil „Variante E“), unverändert übernommen, damit beide
-//! Programme gleich aussehen; dazu ein paar, die nur der Vault braucht (unten im Enum).
-//! Jedes Symbol liegt auf einem 24 × 24-Raster. In der Grundfarbe gezeichnet ist der Teil, den
-//! eine Funktion erzeugt oder verändert, gedämpft rot; in einer Zustandsfarbe alles einfarbig.
+//! The pictograms of FormPly3D (style "Variante E"), taken over unchanged so both programs
+//! look alike; plus a few only the Vault needs (at the end of the enum).
+//! Every icon sits on a 24 × 24 grid. In the base colour, the part a function makes or
+//! changes is drawn in a muted red; in a state colour everything has one colour.
 
 use egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, pos2, vec2};
 
@@ -734,11 +734,11 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
 /// Wie ein Symbol gerade erscheint (wie in FormPly3D).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum State {
-    /// Grau, der veränderte Teil rot.
+    /// Grey, the changed part red.
     Normal,
-    /// Die Funktion ist an: alles im Akzent-Rot auf Hellrosa.
+    /// The function is on: everything in the accent red on light pink.
     Active,
-    /// Nicht verfügbar.
+    /// Not available.
     #[allow(dead_code)] // part of the shared style; nothing greyed out in the Vault yet
     Disabled,
 }
@@ -753,8 +753,8 @@ pub fn draw(p: &Painter, rect: Rect, icon: Icon, state: State) {
     paint(p, rect, icon, color);
 }
 
-/// Ein Symbol-Knopf ohne Rahmen wie in der oberen Leiste von FormPly3D: 36 × 36 Punkte,
-/// das Symbol 24 Punkte; aktiv rot auf Hellrosa. Ob er gedrückt wurde.
+/// An icon button without a frame as in FormPly3D's top bar: 36 × 36 points, the icon
+/// 24 points; active red on light pink. Whether it was pressed.
 pub fn button(ui: &mut egui::Ui, icon: Icon, tip: &str, active: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(vec2(36.0, 36.0), egui::Sense::click());
     let resp = resp.on_hover_text(tip);

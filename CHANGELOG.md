@@ -1,5 +1,21 @@
 # Änderungen
 
+## 1.0.7
+
+- Graue Trennstriche wie in FormPly3D: zwischen den Einstellungen, im Info-Fenster um den Kaffee-Kasten und über den Knöpfen in den Fenstern zum Löschen und im Sync-Fenster. Die Knöpfe beim Löschen stehen jetzt in der Mitte.
+- „Rechner“ statt „PC“ in den Texten, weil es den Vault auch für den Mac gibt.
+- Gleiches Aussehen wie FormPly3D: normale Knöpfe hellgrau gefüllt statt nur Text, Knöpfe in Fenstern gleich breit mit runden Ecken, alle Fenster öffnen in der Bildschirmmitte, die Menüs (Programm-Menü, Sortieren, Rechtsklick) haben Symbole, kurze Nachfragen stehen komplett mittig, und in den Einstellungen beginnen die Wahlknöpfe an derselben Stelle wie in FormPly3D.
+- Knöpfe überall gleich angeordnet: Der Hauptknopf steht rechts, die Knöpfe stehen mittig (Löschen, Senden, Sync-Fenster, Anmelden, Zertifikat bestätigen).
+- Duplikate: Neben jeder Kopie steht „Modell“. Ein Klick zeigt rechts das Modell, zu dem sie gehört, mit Vorschau und allen Dateien; so sieht man, wo eine Kopie noch gebraucht wird. Die Duplikate selbst öffnen ohne Modell daneben.
+- Endgültig löschen auf einem Netzlaufwerk: Eine gesperrte oder schon fehlende Datei hält die übrigen nicht mehr auf; die Meldung nennt alle, die nicht gelöscht werden konnten.
+- Mac: Eine Bibliothek auf der NAS (unter `/Volumes` eingehängt, SMB, AFP, NFS oder WebDAV) wird jetzt als Netzlaufwerk erkannt. Bisher hielt der Mac-Vault sie für einen lokalen Ordner und lud ihre Dateien auf den Sync-Server.
+- Die Hinweise zum Löschen sprechen vom „Papierkorb“ statt vom „Papierkorb von Windows“, weil es den Vault auch für den Mac gibt.
+- Sync: Ist der Server nicht erreichbar, versucht es der Vault von selbst wieder, erst nach 5 Sekunden, dann in wachsenden Abständen bis zu 5 Minuten. Ein abgebrochener Download oder eine volle Festplatte überspringt eine Datei nicht mehr dauerhaft.
+- Bibliotheken aktualisiert; keine bekannten Sicherheitslücken.
+- GitHub-Abläufe laufen nur noch mit den Rechten, die sie brauchen.
+- Oben in der Titel-Pille sitzen der Name der Bibliothek und das Suchfeld jetzt mittig (bisher etwas zu hoch).
+- Obere Leiste: gleicher Abstand über und unter Schriftzug, Titel-Pille und Symbolen (bisher saß alles etwas zu tief). Schriftzug und Titel-Pille haben dort keinen Schatten mehr; er wurde am unteren Rand der Leiste abgeschnitten.
+
 ## 1.0.6
 
 - Neuer Stand von FormPly3D Sync (gleiches Protokoll); die Homepage im „Über“-Fenster ist www.FormPly3D.de.
@@ -55,7 +71,7 @@
 
 ### Installation
 - Lizenzhinweise zu Name und Logo (`NOTICE.txt`) liegen mit im Programmordner.
-- Herausgeber und Copyright „Peter Schäfer (Peter Klecks)“ in Setup und Programm.
+- Herausgeber und Copyright „Peter Schäfer (RetroPeter)“ in Setup und Programm.
 
 ## 1.0.0
 

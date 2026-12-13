@@ -129,42 +129,34 @@ impl VaultApp {
             // no selection change here: opening the detail panel would reflow the tiles
             // under the open menu
             ui.set_min_width(230.0);
-            if ui.button(t!("Im Slicer öffnen", "Open in the slicer")).clicked() {
+            if style::menu_row(ui, Icon::Slicer, t!("Im Slicer öffnen", "Open in the slicer"), "") {
                 self.open_in_slicer(m.id, ctx);
-                ui.close();
             }
-            if ui.button(t!("In FormPly3D öffnen", "Open in FormPly3D")).clicked() {
+            if style::menu_row(ui, Icon::Cube, t!("In FormPly3D öffnen", "Open in FormPly3D"), "") {
                 self.open_in_formply(m.id, ctx);
-                ui.close();
             }
-            if ui.button(programs::reveal_label()).clicked() {
+            if style::menu_row(ui, Icon::Reveal, programs::reveal_label(), "") {
                 self.reveal_model(m.id);
-                ui.close();
             }
             ui.separator();
-            if ui
-                .button(if m.favorite { t!("Favorit entfernen", "Remove from favourites") } else { t!("Als Favorit markieren", "Mark as favourite") })
-                .clicked()
-            {
+            let (star, label) = if m.favorite { (Icon::StarFilled, t!("Favorit entfernen", "Remove from favourites")) } else { (Icon::Star, t!("Als Favorit markieren", "Mark as favourite")) };
+            if style::menu_row(ui, star, label, "") {
                 self.toggle_favorite(m.id, !m.favorite);
-                ui.close();
             }
             if m.key.starts_with("d:")
                 && m.parts > 1
                 && self.prefs.mode == GroupMode::PerFolder
-                && ui.button(t!("In Einzelmodelle aufteilen", "Split into single models")).clicked()
+                && style::menu_row(ui, Icon::Split, t!("In Einzelmodelle aufteilen", "Split into single models"), "")
             {
                 self.split(m.id, ctx);
-                ui.close();
             }
             let folder = m.category.join("/");
             let last = m.category.last().cloned().unwrap_or_default();
             if m.key.starts_with("f:")
                 && self.split.contains(&folder)
-                && ui.button(tf!("„{last}“ wieder als ein Modell", "Make “{last}” one model again")).clicked()
+                && style::menu_row(ui, Icon::Join, &tf!("„{last}“ wieder als ein Modell", "Make “{last}” one model again"), "")
             {
                 self.join(&folder, ctx);
-                ui.close();
             }
         });
     }

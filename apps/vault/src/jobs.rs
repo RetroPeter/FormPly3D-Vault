@@ -1,5 +1,5 @@
-//! Arbeit im Hintergrund: Bibliothek einlesen, Vorschaubilder erzeugen (mit Cache auf der
-//! Platte) und die drehbare 3D-Ansicht zeichnen. Die Oberfläche bleibt dabei flüssig.
+//! Work in the background: reading the library, making preview pictures (with a cache on
+//! disk) and drawing the turnable 3D view. The interface stays smooth meanwhile.
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -10,10 +10,10 @@ use std::time::Duration;
 use vault_core::{Duplicates, Event, GroupMode, Library, Lock, MetaLog, Progress, RefreshReport};
 use vault_render::{Prepared, Style};
 
-/// Kantenlänge der Vorschaubilder im Cache.
+/// Edge length of the preview pictures in the cache.
 pub const THUMB: u32 = 384;
 
-/// Ergebnisse für die Oberfläche.
+/// Results for the interface.
 pub enum Done {
     Refreshed(Result<RefreshReport, String>),
     /// The duplicate groups, read from the index (after a search: the candidates read in full).
@@ -38,13 +38,13 @@ pub enum Done {
 /// Woraus ein Vorschaubild entsteht.
 #[derive(Clone, Debug)]
 pub enum Source {
-    /// Ein Foto oder Bild des Modells.
+    /// A photo or picture of the model.
     Image(PathBuf),
-    /// Ein in 3MF oder G-Code eingebettetes Bild.
+    /// A picture embedded in 3MF or G-code.
     Bytes(Vec<u8>),
-    /// 3D-Dateien, die gerendert werden.
+    /// 3D files that get rendered.
     Render(Vec<PathBuf>),
-    /// Ein FormPly-Design mit eingebettetem Vorschaubild.
+    /// A FormPly design with an embedded preview picture.
     Formply(PathBuf),
 }
 
@@ -91,7 +91,7 @@ pub struct Jobs {
     meta_seen: Arc<AtomicU64>,
 }
 
-/// Eine stabile Prüfsumme (FNV-1a), für Cache-Dateinamen.
+/// A stable checksum (FNV-1a), for cache file names.
 pub fn fnv(parts: &[&str]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for p in parts {
@@ -151,7 +151,7 @@ impl Jobs {
         self.meta_seen.store(0, Ordering::Relaxed);
     }
 
-    /// Liest die Bibliothek im Hintergrund neu ein (eigene Verbindung zum Index).
+    /// Reads the library again in the background (its own connection to the index).
     pub fn refresh(&self, db: PathBuf, root: PathBuf, mode: GroupMode) {
         let (tx, ctx, progress) = (self.tx.clone(), self.ctx.clone(), self.progress.clone());
         progress.reset();
@@ -165,8 +165,8 @@ impl Jobs {
         });
     }
 
-    /// Vorschaubild für Modell `id`. `signature` ändert sich, wenn sich die Dateien ändern.
-    /// Neuere Aufträge kommen zuerst dran (was gerade sichtbar wird).
+    /// Preview picture for model `id`. `signature` changes when the files change.
+    /// Newer jobs come first (what is just becoming visible).
     pub fn thumb(&self, id: i64, signature: &str, source: Source) {
         let cache = self.cache_path(signature);
         let mut q = self.queue.jobs.lock().unwrap_or_else(|e| e.into_inner());
@@ -209,7 +209,7 @@ impl Jobs {
         });
     }
 
-    /// Vergisst wartende Vorschau-Aufträge (z. B. nach einem Filterwechsel).
+    /// Forgets the waiting preview jobs (e.g. after a change of filter).
     pub fn clear_thumb_queue(&self) {
         self.queue.jobs.lock().unwrap_or_else(|e| e.into_inner()).retain(|j| j.background);
     }
@@ -229,7 +229,7 @@ impl Jobs {
         self.queue.jobs.lock().unwrap_or_else(|e| e.into_inner()).retain(|j| !j.background);
     }
 
-    /// Löscht den Vorschau-Cache.
+    /// Clears the preview cache.
     pub fn clear_cache(&self) {
         self.queue.jobs.lock().unwrap_or_else(|e| e.into_inner()).clear();
         if let Ok(rd) = std::fs::read_dir(&self.thumbs_dir) {
@@ -239,7 +239,7 @@ impl Jobs {
         }
     }
 
-    /// Zeichnet das Modell für die 3D-Ansicht neu; nur der letzte Auftrag zählt.
+    /// Draws the model for the 3D view again; only the last job counts.
     /// `elevation` None: the one that suits the model (flat parts from high above).
     /// `fast`: rough but quick, for turning with the mouse.
     pub fn view(&self, id: i64, files: Vec<PathBuf>, azimuth: f32, elevation: Option<f32>, size: u32, fast: bool) {
@@ -285,7 +285,7 @@ fn decode_small(bytes: &[u8]) -> Option<image::RgbaImage> {
     Some(img.to_rgba8())
 }
 
-/// Das eingebettete PNG eines FormPly-Designs: das erste vollständige PNG in der Datei.
+/// The embedded PNG of a FormPly design: the first complete PNG in the file.
 pub fn formply_png(path: &Path) -> Option<Vec<u8>> {
     let b = std::fs::read(path).ok()?;
     let sig = [0x89u8, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
@@ -364,7 +364,7 @@ fn thumb_worker(q: Arc<Queue>, tx: Sender<Done>, ctx: egui::Context) {
     }
 }
 
-/// Ab so vielen Dreiecken wird beim Drehen ein grobes Abbild gezeichnet.
+/// From this many triangles on, a rough picture is drawn while turning.
 const COARSE_ABOVE: usize = 150_000;
 
 /// One loaded model: the full mesh, a coarse one for dragging, the elevation that suits it.

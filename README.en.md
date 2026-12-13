@@ -15,10 +15,10 @@ folder of STL, 3MF, OBJ, STEP, G-code and ZIP files, renders its own previews, s
 everything into categories and sends models to your slicer or to
 [FormPly3D](https://github.com/RetroPeter/FormPly3D) with one click. With
 [FormPly3D Sync](https://github.com/RetroPeter/FormPly3D-Sync) the library stays the same on
-every PC, end-to-end encrypted.
+every computer, end-to-end encrypted.
 
 > Your files stay where they are. The Vault does not move or change any of your files. Tags,
-> notes and favourites live in an index of their own. Only when several PCs share the library
+> notes and favourites live in an index of their own. Only when several computers share the library
 > does it create the hidden folder `.formply-vault` for them.
 
 <p align="center">
@@ -54,18 +54,20 @@ every PC, end-to-end encrypted.
 - **Send to FormPly3D:** STEP, IGES, STL, 3MF, OBJ, glTF and `.formply` open straight in
   FormPly3D
 - **Delete a model:** The bin next to "Show in Explorer" moves all files of a model to the
-  Windows recycle bin (on a network drive: deletes them for good, after a clear question)
+  recycle bin (on a network drive: deletes them for good, after a clear question)
 - **Find duplicates:** 3D and print files with the same content, biggest first. The search
   only runs when you ask (**"Start scan"** under "Duplicates"), in the background. Content
   counts, not the name: possible duplicates are read in full and compared byte by byte; only
   checked groups are shown. The result is kept with the time of the search, also after a
-  restart; if the library has changed since, the Vault says so. Tick the extra copies and move
-  them to the Windows recycle bin (on a network drive: delete them); one file of each group
-  always stays. What is kept several times on purpose is hidden with **"Intentionally twice"**,
-  on the other PCs too. With a library on a NAS the other PCs take the result over instead of
+  restart; if the library has changed since, the Vault says so. Next to each copy, **"Model"**
+  shows the model it belongs to on the right, with preview and all files, so you see where a
+  copy is still needed. Tick the extra copies and move them to the recycle bin (on a network
+  drive: delete them); one file of each group always stays. What is kept several times on purpose is hidden with **"Intentionally twice"**,
+  on the other computers too. With a library on a NAS the other computers take the result over instead of
   reading everything again
-- **Library on a NAS:** When the library lies on a network drive or under
-  `\\server\share`, every PC opens the same folder. Tags, notes and the rest are shared
+- **Library on a NAS:** When the library lies on a network drive, under
+  `\\server\share` or, on the Mac, on a share mounted under `/Volumes`, every computer opens
+  the same folder. Tags, notes and the rest are shared
   automatically, without a sync server (see [Sync](#sync)). NAS system folders such as
   `@eaDir`, `#recycle` and `#snapshot` are skipped
 - **Fast reading with progress:** Big files are only sampled (start, end, middle), so even a
@@ -120,7 +122,7 @@ in the server's trash for 60 days, and the last three versions of every file are
 above the server's size limit (1024 MB by default) are skipped and named in the log. The dot
 on the cloud shows the state: green up to date, orange syncing, red error.
 
-Tags, notes, favourites, covers and split folders go along: every PC writes its changes to a
+Tags, notes, favourites, covers and split folders go along: every computer writes its changes to a
 file of its own under `.formply-vault/meta` in the library, and the sync brings them to the
 others. For each model the newest change wins.
 
@@ -128,8 +130,8 @@ others. For each model the newest change wins.
 
 When the library lies on a NAS (a network drive such as `Z:` or a path like
 `\\DISKSTATION\Data\3D printing`), the Vault uploads **no files** to the sync server: they
-already lie in one place, and every PC opens the same folder. Only tags, notes, favourites,
-covers, split folders and the result of the duplicate search are shared between the PCs,
+already lie in one place, and every computer opens the same folder. Only tags, notes, favourites,
+covers, split folders and the result of the duplicate search are shared between the computers,
 through the same `.formply-vault/meta` folder. No sync server is needed for that.
 
 **Signing in to the sync server** is optional here. In the sync window, sign in with server,
@@ -138,7 +140,7 @@ user, password and sync passphrase:
 - The Vault checks account and sync passphrase and shows as a device in the server's web
   interface.
 - Tags, notes and the other details in `.formply-vault/meta` are **encrypted** with the sync
-  passphrase. A Vault that is not signed in can then neither read nor change them; every PC
+  passphrase. A Vault that is not signed in can then neither read nor change them; every computer
   needs the same passphrase.
 - **Only this metadata is encrypted.** The files on the NAS stay as they are and readable by
   anyone with access to the share. Who may access it is set on the NAS (share permissions).
@@ -196,7 +198,7 @@ so; they can be removed in the server's web interface with **"Empty Vault data"*
 | Settings, sync sign-in | `%APPDATA%\FormPly3D Vault` (Mac: `~/Library/Application Support/FormPly3D Vault`) |
 | Index (tags, notes, favourites), previews, `absturz.log`, `langsam.log` (steps that hold the window up for more than 0.1 s) | `%LOCALAPPDATA%\FormPly3D Vault` (Mac: `~/Library/Caches/FormPly3D Vault`) |
 | Sync state of the library | folder `.formply-sync` in the library folder |
-| Shared tags, notes etc. (NAS or sync) | folder `.formply-vault/meta` in the library folder, one file per PC |
+| Shared tags, notes etc. (NAS or sync) | folder `.formply-vault/meta` in the library folder, one file per computer |
 | Sync credentials | Windows Credential Manager or the Mac keychain ("FormPly 3D Sync") |
 
 You can delete the index; the Vault builds it again. Only tags, notes, favourites and covers
@@ -254,7 +256,7 @@ to support the project, I am happy about a coffee.
 
 ## License
 
-© 2026 Peter Schäfer (Peter Klecks) · [www.FormPly3D.de](https://www.FormPly3D.de) · [www.PeterKlecks.de](https://www.PeterKlecks.de)
+© 2026 Peter Schäfer (RetroPeter) · [www.FormPly3D.de](https://www.FormPly3D.de) · [www.RetroPeter.de](https://www.RetroPeter.de)
 
 FormPly3D Vault is free software under the
 [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later).

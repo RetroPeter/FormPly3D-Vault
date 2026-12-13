@@ -16,7 +16,7 @@ path = "src/main.rs"
 vault-core = { path = "../../crates/vault-core" }
 vault-render = { path = "../../crates/vault-render" }
 # the client of FormPly3D Sync, shared with FormPly3D
-formply-sync = { git = "https://github.com/RetroPeter/FormPly3D-Sync", rev = "5990ece2f83a471729d09ae9201a4a9253260302", features = ["app"] }
+formply-sync = { git = "https://github.com/RetroPeter/FormPly3D-Sync", rev = "32fa851", features = ["app"] }
 eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "accesskit"] }
 egui = { version = "0.37", features = ["default_fonts"] }
 serde = { version = "1", features = ["derive"] }
@@ -28,6 +28,10 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 eframe = { version = "0.37", default-features = false, features = ["wayland", "x11", "clipboard"] }
 rfd = "0.17"
 trash = "5"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# statfs, to tell a NAS share under /Volumes from a local folder (already in the build via zip)
+nix = { version = "0.32", default-features = false, features = ["fs", "mount"] }
 
 [build-dependencies]
 winresource = "0.1"

@@ -1,4 +1,4 @@
-//! Zeitmessung: Drehen eines großen Netzes (cargo run --release --example drehen).
+//! Timing: turning a large mesh (cargo run --release --example drehen).
 use std::time::Instant;
 use vault_render::{Mesh, Prepared, Style, render, render_prepared};
 

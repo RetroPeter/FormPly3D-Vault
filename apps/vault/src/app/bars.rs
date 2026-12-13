@@ -24,7 +24,7 @@ impl VaultApp {
     /// The top: the lockup with the program's menu (left), the title pill with the library's
     /// name, the search and the sort menu “⋯” (middle), sync, settings and info (right).
     pub(super) fn top_bar(&mut self, ui: &mut egui::Ui) {
-        egui::Panel::top("top").frame(egui::Frame::new().fill(style::VIEW_TOP).inner_margin(Margin { left: 16, right: 16, top: 14, bottom: 6 })).show(ui, |ui| {
+        egui::Panel::top("top").frame(egui::Frame::new().fill(style::VIEW_TOP).inner_margin(Margin { left: 16, right: 16, top: 10, bottom: 10 })).show(ui, |ui| {
             ui.horizontal(|ui| {
                 self.lockup_button(ui);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -58,16 +58,21 @@ impl VaultApp {
         });
     }
 
+    /// A card in the top bar. It has no shadow: the bar would cut one off at its lower edge.
+    fn bar_card() -> egui::Frame {
+        style::card().shadow(egui::Shadow::NONE)
+    }
+
     /// An icon button on a small white card, as on the rails of FormPly3D.
     fn card_button(ui: &mut egui::Ui, button: impl FnOnce(&mut egui::Ui) -> bool) -> bool {
-        style::card().corner_radius(12.0).inner_margin(Margin::same(2)).shadow(egui::Shadow::NONE).show(ui, button).inner
+        Self::bar_card().corner_radius(12.0).inner_margin(Margin::same(2)).show(ui, button).inner
     }
 
     /// The lockup, which opens the program's menu.
     fn lockup_button(&mut self, ui: &mut egui::Ui) {
         let (rect, resp) = ui.allocate_exact_size(vec2(236.0, 52.0), Sense::click());
         let p = ui.painter();
-        p.add(style::card().inner_margin(Margin::ZERO).paint(rect));
+        p.add(Self::bar_card().inner_margin(Margin::ZERO).paint(rect));
         p.rect_stroke(rect, 14.0, Stroke::new(1.0, if resp.hovered() { ACCENT } else { LINE }), egui::StrokeKind::Inside);
         if let Some(l) = &self.lockup {
             style::paint_lockup(ui, l, Rect::from_min_size(rect.min + vec2(8.0, 6.0), vec2(203.0, 40.0)));
@@ -77,25 +82,20 @@ impl VaultApp {
         let resp = resp.on_hover_text(t!("Bibliothek, Einstellungen, Tastenkürzel …", "Library, settings, shortcuts …"));
         egui::Popup::menu(&resp).align(egui::RectAlign::BOTTOM_START).gap(6.0).show(|ui| {
             ui.set_min_width(260.0);
-            if ui.button(t!("Bibliotheksordner wählen …", "Choose the library folder …")).clicked() {
-                ui.close();
+            if style::menu_row(ui, Icon::Folder, t!("Bibliotheksordner wählen …", "Choose the library folder …"), "") {
                 self.pick_library();
             }
-            if self.lib.is_some() && ui.add(egui::Button::new(t!("Neu einlesen", "Read again")).shortcut_text("F5")).clicked() {
-                ui.close();
+            if self.lib.is_some() && style::menu_row(ui, Icon::Refresh, t!("Neu einlesen", "Read again"), "F5") {
                 self.start_refresh();
             }
             ui.separator();
-            if ui.add(egui::Button::new(t!("Tastenkürzel", "Keyboard shortcuts")).shortcut_text("F1")).clicked() {
-                ui.close();
+            if style::menu_row(ui, Icon::Keyboard, t!("Tastenkürzel", "Keyboard shortcuts"), "F1") {
                 self.keys_open = true;
             }
-            if ui.button(t!("Einstellungen", "Settings")).clicked() {
-                ui.close();
+            if style::menu_row(ui, Icon::Settings, t!("Einstellungen", "Settings"), "") {
                 self.settings_open = true;
             }
-            if ui.button(t!("Über FormPly3D Vault", "About FormPly3D Vault")).clicked() {
-                ui.close();
+            if style::menu_row(ui, Icon::Info, t!("Über FormPly3D Vault", "About FormPly3D Vault"), "") {
                 self.about_open = true;
             }
         });
@@ -105,8 +105,11 @@ impl VaultApp {
     /// Returns where it was drawn.
     fn title_pill(&mut self, ui: &mut egui::Ui) -> egui::Response {
         let name = self.prefs.library.as_ref().and_then(|r| r.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        style::card().corner_radius(24.0).inner_margin(Margin { left: 16, right: 6, top: 5, bottom: 5 }).show(ui, |ui| {
+        Self::bar_card().corner_radius(24.0).inner_margin(Margin { left: 16, right: 6, top: 5, bottom: 5 }).show(ui, |ui| {
             ui.horizontal(|ui| {
+                // as high as the “⋯” button from the start: the name and the search field are
+                // then centred in the pill, not in a lower row that the button stretches later
+                ui.set_min_height(36.0);
                 ui.label(RichText::new(name).strong().size(15.5));
                 ui.add_space(6.0);
                 let search = ui.add(
@@ -158,8 +161,7 @@ impl VaultApp {
             self.reload();
         }
         ui.separator();
-        if !self.refreshing && ui.add(egui::Button::new(t!("Bibliothek neu einlesen", "Read the library again")).shortcut_text("F5")).clicked() {
-            ui.close();
+        if !self.refreshing && style::menu_row(ui, Icon::Refresh, t!("Bibliothek neu einlesen", "Read the library again"), "F5") {
             self.start_refresh();
         }
     }
@@ -207,6 +209,10 @@ impl VaultApp {
                             && (nav != Nav::All || (self.query.category.is_empty() && self.query.tags.is_empty() && self.query.formats.is_empty()));
                         if Self::nav_item(ui, icon, text, n, active) {
                             self.nav = nav;
+                            // the duplicates open without a model beside them
+                            if nav == Nav::Duplicates {
+                                self.selected.clear();
+                            }
                             if nav == Nav::All {
                                 self.query.category.clear();
                                 self.query.tags.clear();

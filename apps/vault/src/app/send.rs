@@ -3,7 +3,7 @@
 
 use super::{VaultApp, formply_opens, size_text, slicer_takes};
 use crate::programs;
-use crate::style::{self, ACCENT, LINE};
+use crate::style::{self, ACCENT, Btn, LINE};
 use egui::{Margin, RichText, Stroke};
 use std::path::PathBuf;
 use vault_core::{Kind, ModelFormat};
@@ -14,7 +14,7 @@ enum Target {
     Formply,
 }
 
-/// So viele Dateien gehen ohne Nachfrage angehakt an den Slicer.
+/// This many files go to the slicer ticked, without asking.
 const SEND_ALL_UP_TO: usize = 20;
 
 struct SendFile {
@@ -208,7 +208,7 @@ impl VaultApp {
         let mut cancel = false;
         egui::Modal::new(egui::Id::unique("send-dialog")).show(ctx, |ui| {
             ui.set_width(560.0);
-            ui.label(RichText::new(&title).size(18.0).strong());
+            ui.label(RichText::new(&title).size(17.0).strong());
             style::dim(ui, dlg.model.as_str());
             ui.add_space(10.0);
             ui.horizontal(|ui| {
@@ -257,17 +257,14 @@ impl VaultApp {
                 }
                 _ => {}
             }
-            ui.add_space(10.0);
-            ui.horizontal(|ui| {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if style::main_button(ui, t!("Senden", "Send"), n > 0) {
-                        send = true;
-                    }
-                    if ui.button(t!("Abbrechen", "Cancel")).clicked() {
-                        cancel = true;
-                    }
-                });
-            });
+            ui.add_space(4.0);
+            ui.separator();
+            ui.add_space(4.0);
+            match style::centered_buttons(ui, &[Btn::Plain(t!("Abbrechen", "Cancel")), Btn::Main(t!("Senden", "Send"), n > 0)]) {
+                Some(0) => cancel = true,
+                Some(_) => send = true,
+                None => {}
+            }
         });
         // Esc closes; a click beside the window does not (one slip and the choice is gone)
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {

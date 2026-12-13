@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Baut FormPly3D Vault.app und FormPly3D-Vault-<Version>-macOS.dmg auf einem Mac.
-# Voraussetzungen: Xcode oder die Command Line Tools (xcode-select --install) und Rust (rustup).
-# Die App läuft auf Apple-Chips und Intel-Macs (Universal), ab macOS 11.
-# Optionen:
-#   ARCH=arm64   nur für Apple-Chips bauen (schneller)
-#   SIGN="Developer ID Application: …"   mit eigenem Zertifikat signieren (sonst ad hoc)
+# Builds FormPly3D Vault.app and FormPly3D-Vault-<Version>-macOS.dmg on a Mac.
+# Requirements: Xcode or the Command Line Tools (xcode-select --install) and Rust (rustup).
+# The app runs on Apple silicon and Intel Macs (universal), from macOS 11.
+# Options:
+#   ARCH=arm64   build for Apple silicon only (faster)
+#   SIGN="Developer ID Application: …"   sign with your own certificate (otherwise ad hoc)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
@@ -35,10 +35,10 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/FormPly3D Vault"
 strip -x "$APP/Contents/MacOS/FormPly3D Vault" 2>/dev/null || true
 
-# das Programmsymbol aus den fertigen Größen des Logos
+# the app icon from the logo's finished sizes
 ICONSET="$(mktemp -d)/FormPly3D Vault.iconset"
 mkdir -p "$ICONSET"
-# das Logo mit dem Rand, den Mac-Symbole haben
+# the logo with the margin Mac icons have
 SRC="packaging/macos/formply3d-vault-icon-1024.png"
 for s in 16 32 128 256 512; do
   sips -z $s $s "$SRC" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
@@ -53,7 +53,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleName</key><string>FormPly3D Vault</string>
   <key>CFBundleDisplayName</key><string>FormPly3D Vault</string>
-  <key>CFBundleIdentifier</key><string>de.peterklecks.formply3d-vault</string>
+  <key>CFBundleIdentifier</key><string>de.retropeter.formply3d-vault</string>
   <key>CFBundleExecutable</key><string>FormPly3D Vault</string>
   <key>CFBundleIconFile</key><string>FormPly3D Vault</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -63,7 +63,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
-  <key>NSHumanReadableCopyright</key><string>© 2026 Peter Schäfer (Peter Klecks), AGPL-3.0-or-later</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Peter Schäfer (RetroPeter), AGPL-3.0-or-later</string>
 </dict>
 </plist>
 PLIST
@@ -73,7 +73,7 @@ echo "▸ Signiere …"
 if [ -n "${SIGN:-}" ]; then
   codesign --force --deep --options runtime --timestamp --sign "$SIGN" "$APP"
 else
-  # ad hoc: läuft auf diesem Mac; auf anderen fragt macOS beim ersten Öffnen nach
+  # ad hoc: runs on this Mac; on others macOS asks on first opening
   codesign --force --deep --sign - "$APP"
 fi
 

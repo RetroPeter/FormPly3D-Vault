@@ -1,14 +1,14 @@
-# FormPly3D Vault – Bibliothek für 3D-Druck-Dateien.
+# FormPly3D Vault – the library for 3D printing files.
 [workspace]
 resolver = "3"
 members = ["crates/vault-core", "crates/vault-render", "apps/vault"]
 
 [workspace.package]
-version = "1.0.6"
+version = "1.0.7"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 rust-version = "1.95"
-authors = ["Peter Schäfer (Peter Klecks)"]
+authors = ["Peter Schäfer (RetroPeter)"]
 repository = "https://github.com/RetroPeter/FormPly3D-Vault"
 
 [profile.release]
@@ -17,7 +17,7 @@ lto = "thin"
 codegen-units = 4
 strip = true
 
-# Für Rechner mit wenig Arbeitsspeicher: optimiert, ohne LTO.
+# For machines with little memory: optimised, without LTO.
 [profile.ci]
 inherits = "release"
 lto = false

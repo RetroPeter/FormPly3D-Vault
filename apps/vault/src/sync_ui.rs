@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use vault_core::Lock;
 
 use crate::icons::{self, Icon};
-use crate::style;
+use crate::style::{self, Btn};
 
 const APP: App = App { name: "FormPly3D Vault", channel: "vault", scope: Scope::All, needs_channels: true };
 
@@ -234,7 +234,7 @@ impl SyncPanel {
         if !*open {
             return;
         }
-        egui::Window::new(t!("Sync", "Sync")).open(open).collapsible(false).resizable(false).default_width(420.0).anchor(egui::Align2::CENTER_TOP, [0.0, 80.0]).show(ctx, |ui| {
+        egui::Window::new(t!("Sync", "Sync")).open(open).collapsible(false).resizable(false).default_width(420.0).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
             ui.set_width(420.0);
             if self.worker.as_ref().is_some_and(|w| !w.running()) {
                 self.worker = None; // ended (sign-in failed): show the form again
@@ -266,14 +266,16 @@ impl SyncPanel {
                 if self.settings.account.remember && !self.vault_ok {
                     ui.label(egui::RichText::new(t!("Hinweis: Die Passphrase konnte nicht im Schlüsselbund gespeichert werden. Nach einem Neustart fragt die App erneut.", "Note: the passphrase could not be stored in the keychain. After a restart the app asks again.")).size(11.5).color(style::TEXT_DIM));
                 }
-                ui.add_space(6.0);
-                match style::centered_buttons(ui, &[(t!("Jetzt abgleichen", "Sync now"), true), (t!("Pausieren", "Pause"), false), (t!("Abmelden", "Sign out"), false)]) {
-                    Some(0) => self.sync_now(),
+                ui.add_space(4.0);
+                ui.separator();
+                ui.add_space(4.0);
+                match style::centered_buttons(ui, &[Btn::Plain(t!("Abmelden", "Sign out")), Btn::Plain(t!("Pausieren", "Pause")), Btn::Main(t!("Jetzt abgleichen", "Sync now"), true)]) {
+                    Some(0) => self.sign_out(),
                     Some(1) => {
                         self.worker = None;
                         self.set(Phase::Off, t!("Pausiert", "Paused"));
                     }
-                    Some(_) => self.sign_out(),
+                    Some(_) => self.sync_now(),
                     None => {}
                 }
                 if let Some((gone, tracked)) = self.status.lock().ok().and_then(|s| s.mass_delete) {
@@ -302,21 +304,21 @@ impl SyncPanel {
                     .color(style::TEXT_DIM),
             );
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            {
                 let ready = self.folder.is_some() && !self.settings.account.server.trim().is_empty() && !self.settings.account.user.trim().is_empty() && !self.passphrase.is_empty() && (signed_in || !self.password.is_empty());
                 let label = if signed_in { t!("Entsperren und abgleichen", "Unlock and sync") } else { t!("Verbinden", "Join") };
-                if style::main_button(ui, label, ready) {
-                    self.start(true);
+                let buttons: &[Btn] = if signed_in { &[Btn::Plain(t!("Abmelden", "Sign out")), Btn::Main(label, ready)] } else { &[Btn::Main(label, ready)] };
+                match style::centered_buttons(ui, buttons) {
+                    Some(i) if i + 1 == buttons.len() => self.start(true),
+                    Some(_) => self.sign_out(),
+                    None => {}
                 }
-                if signed_in && ui.button(t!("Abmelden", "Sign out")).clicked() {
-                    self.sign_out();
-                }
-            });
+            }
         });
     }
 
     /// The library lies on a network drive: what is shared, and how. Signing in is optional:
-    /// it checks account and passphrase, shows this PC on the server and locks the metadata.
+    /// it checks account and passphrase, shows this computer on the server and locks the metadata.
     fn network_info(&mut self, ui: &mut egui::Ui) {
         let (phase, message) = self.status.lock().map(|s| (s.phase, s.message.clone())).unwrap_or((Phase::Error, String::new()));
         ui.horizontal_top(|ui| {
@@ -336,8 +338,8 @@ impl SyncPanel {
         note(
             ui,
             t!(
-                "Die Dateien liegen schon zentral im Netzwerk, und jeder PC öffnet denselben Ordner. Deshalb lädt der Vault sie nicht auf den Sync-Server.\n\nTags, Notizen, Favoriten, Titelbilder und aufgeteilte Ordner teilen sich alle PCs über den versteckten Ordner „.formply-vault“ in der Bibliothek.",
-                "The files already lie in one place on the network, and every PC opens the same folder. So the Vault does not upload them to the sync server.\n\nTags, notes, favourites, covers and split folders are shared by every PC through the hidden “.formply-vault” folder in the library."
+                "Die Dateien liegen schon zentral im Netzwerk, und jeder Rechner öffnet denselben Ordner. Deshalb lädt der Vault sie nicht auf den Sync-Server.\n\nTags, Notizen, Favoriten, Titelbilder und aufgeteilte Ordner teilen sich alle Rechner über den versteckten Ordner „.formply-vault“ in der Bibliothek.",
+                "The files already lie in one place on the network, and every computer opens the same folder. So the Vault does not upload them to the sync server.\n\nTags, notes, favourites, covers and split folders are shared by every computer through the hidden “.formply-vault” folder in the library."
             ),
             style::TEXT,
         );
@@ -354,8 +356,8 @@ impl SyncPanel {
             Lock::WrongKey => note(
                 ui,
                 t!(
-                    "Die Metadaten dieser Bibliothek sind mit einer anderen Sync-Passphrase verschlüsselt. Melde dich mit dem Konto an, das die anderen PCs nutzen.",
-                    "The metadata of this library is encrypted with another sync passphrase. Sign in with the account the other PCs use."
+                    "Die Metadaten dieser Bibliothek sind mit einer anderen Sync-Passphrase verschlüsselt. Melde dich mit dem Konto an, das die anderen Rechner nutzen.",
+                    "The metadata of this library is encrypted with another sync passphrase. Sign in with the account the other computers use."
                 ),
                 style::ACCENT,
             ),
@@ -378,8 +380,10 @@ impl SyncPanel {
                     style::TEXT_DIM,
                 );
             }
-            ui.add_space(6.0);
-            if style::centered_buttons(ui, &[(t!("Abmelden", "Sign out"), false)]).is_some() {
+            ui.add_space(4.0);
+            ui.separator();
+            ui.add_space(4.0);
+            if style::centered_buttons(ui, &[Btn::Plain(t!("Abmelden", "Sign out"))]).is_some() {
                 self.sign_out();
                 self.set_network(false);
                 self.set_network(true);
@@ -391,8 +395,8 @@ impl SyncPanel {
         note(
             ui,
             t!(
-                "Prüft Konto und Sync-Passphrase, zeigt diesen PC in der Weboberfläche des Servers und verschlüsselt Tags, Notizen und die übrigen Angaben des Vault mit der Passphrase. Verschlüsselt werden nur diese Metadaten: Die Dateien auf dem NAS bleiben unverändert und für jeden lesbar, der Zugriff auf die Freigabe hat. Wer zugreifen darf, legst du auf dem NAS fest.\n\nOhne die Sync-Passphrase lassen sich die verschlüsselten Tags und Notizen nicht wiederherstellen. Alle PCs brauchen dieselbe.",
-                "Checks account and sync passphrase, shows this PC in the server's web interface and encrypts tags, notes and the Vault's other details with the passphrase. Only this metadata is encrypted: the files on the NAS stay as they are and readable by anyone with access to the share. Who may access it is set on the NAS.\n\nWithout the sync passphrase the encrypted tags and notes cannot be recovered. Every PC needs the same one."
+                "Prüft Konto und Sync-Passphrase, zeigt diesen Rechner in der Weboberfläche des Servers und verschlüsselt Tags, Notizen und die übrigen Angaben des Vault mit der Passphrase. Verschlüsselt werden nur diese Metadaten: Die Dateien auf dem NAS bleiben unverändert und für jeden lesbar, der Zugriff auf die Freigabe hat. Wer zugreifen darf, legst du auf dem NAS fest.\n\nOhne die Sync-Passphrase lassen sich die verschlüsselten Tags und Notizen nicht wiederherstellen. Alle Rechner brauchen dieselbe.",
+                "Checks account and sync passphrase, shows this computer in the server's web interface and encrypts tags, notes and the Vault's other details with the passphrase. Only this metadata is encrypted: the files on the NAS stay as they are and readable by anyone with access to the share. Who may access it is set on the NAS.\n\nWithout the sync passphrase the encrypted tags and notes cannot be recovered. Every computer needs the same one."
             ),
             style::TEXT_DIM,
         );
@@ -406,20 +410,20 @@ impl SyncPanel {
         ui.add_space(6.0);
         let busy = self.running();
         let ready = !busy && !self.settings.account.server.trim().is_empty() && !self.settings.account.user.trim().is_empty() && !self.passphrase.is_empty() && (signed_in || !self.password.is_empty());
-        ui.horizontal(|ui| {
-            let label = if signed_in { t!("Entsperren", "Unlock") } else { t!("Anmelden und prüfen", "Sign in and check") };
-            if style::main_button(ui, label, ready) {
-                self.start(true);
-            }
-            if busy {
-                ui.add(egui::Spinner::new().size(14.0).color(style::ACCENT));
-            }
-            if signed_in && ui.button(t!("Abmelden", "Sign out")).clicked() {
+        let label = if signed_in { t!("Entsperren", "Unlock") } else { t!("Anmelden und prüfen", "Sign in and check") };
+        let buttons: &[Btn] = if signed_in { &[Btn::Plain(t!("Abmelden", "Sign out")), Btn::Main(label, ready)] } else { &[Btn::Main(label, ready)] };
+        match style::centered_buttons(ui, buttons) {
+            Some(i) if i + 1 == buttons.len() => self.start(true),
+            Some(_) => {
                 self.sign_out();
                 self.set_network(false);
                 self.set_network(true);
             }
-        });
+            None => {}
+        }
+        if busy {
+            ui.vertical_centered(|ui| ui.add(egui::Spinner::new().size(14.0).color(style::ACCENT)));
+        }
     }
 
     /// Server, account, device and passphrase; `library`: with the library folder.
@@ -475,16 +479,15 @@ impl SyncPanel {
             ui.add_space(4.0);
             ui.add(egui::Label::new(egui::RichText::new(offer.grouped()).monospace().size(12.0)).wrap());
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                if style::main_button(ui, t!("Stimmt überein: vertrauen und verbinden", "It matches: trust and connect"), true) {
+            match style::centered_buttons(ui, &[Btn::Plain(t!("Abbrechen", "Cancel")), Btn::Main(t!("Stimmt überein: vertrauen und verbinden", "It matches: trust and connect"), true)]) {
+                Some(0) => self.clear_offer(),
+                Some(_) => {
                     self.settings.account.pin = offer.pin.clone();
                     self.clear_offer();
                     self.start(true);
                 }
-                if ui.button(t!("Abbrechen", "Cancel")).clicked() {
-                    self.clear_offer();
-                }
-            });
+                None => {}
+            }
         });
     }
 
@@ -503,14 +506,11 @@ impl SyncPanel {
             );
             ui.add_space(6.0);
             let Some(w) = &self.worker else { return };
-            ui.horizontal(|ui| {
-                if style::main_button(ui, t!("Vom Server zurückholen", "Bring back from the server"), true) {
-                    w.restore_gone();
-                }
-                if ui.button(t!("Trotzdem löschen", "Delete anyway")).clicked() {
-                    w.delete_many();
-                }
-            });
+            match style::centered_buttons(ui, &[Btn::Plain(t!("Trotzdem löschen", "Delete anyway")), Btn::Main(t!("Vom Server zurückholen", "Bring back from the server"), true)]) {
+                Some(0) => w.delete_many(),
+                Some(_) => w.restore_gone(),
+                None => {}
+            }
         });
     }
 

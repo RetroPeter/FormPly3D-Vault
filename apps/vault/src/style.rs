@@ -1,7 +1,8 @@
-//! Das Aussehen von FormPly3D, übernommen für den Vault: hell, schwebende weiße Karten über
-//! sanftem Grau, das Koralle des Logos als einziger Akzent.
+//! The look of FormPly3D, taken over for the Vault: light, floating white cards over a
+//! soft grey, the coral of the logo as the only accent.
 
-use egui::{Color32, CornerRadius, FontFamily, FontId, Margin, Shadow, Stroke, TextStyle, Visuals};
+use crate::icons::Icon;
+use egui::{Color32, CornerRadius, FontFamily, FontId, Margin, RichText, Shadow, Stroke, TextStyle, Visuals};
 
 pub const VIEW_TOP: Color32 = Color32::from_rgb(0xF4, 0xF6, 0xF9);
 pub const PANEL: Color32 = Color32::from_rgb(0xFF, 0xFF, 0xFF);
@@ -76,10 +77,10 @@ pub fn install(ctx: &egui::Context) {
         w.corner_radius = CornerRadius::same(10);
     }
     v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, LINE);
-    v.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+    v.widgets.inactive.weak_bg_fill = PANEL_SOFT;
     v.widgets.inactive.bg_fill = PANEL_SOFT;
     v.widgets.inactive.bg_stroke = Stroke::NONE;
-    v.widgets.hovered.weak_bg_fill = PANEL_SOFT;
+    v.widgets.hovered.weak_bg_fill = LINE;
     v.widgets.hovered.bg_fill = PANEL_SOFT;
     v.widgets.hovered.bg_stroke = Stroke::NONE;
     v.widgets.active.weak_bg_fill = ACCENT_SOFT;
@@ -154,29 +155,56 @@ pub fn segmented(ui: &mut egui::Ui, options: &[&str], selected: usize) -> Option
     hit
 }
 
-/// Buttons side by side in the middle of the row; the first one is the main button.
-/// Returns the index of a clicked one.
-pub fn centered_buttons(ui: &mut egui::Ui, buttons: &[(&str, bool)]) -> Option<usize> {
-    let mut hit = None;
-    ui.vertical_centered(|ui| {
-        ui.horizontal(|ui| {
-            let font = egui::FontId::proportional(14.0);
-            let w: f32 = buttons.iter().map(|(t, _)| ui.painter().layout_no_wrap(t.to_string(), font.clone(), TEXT).size().x + 24.0).sum::<f32>()
-                + ui.spacing().item_spacing.x * (buttons.len() as f32 - 1.0);
-            ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
-            for (i, (t, main)) in buttons.iter().enumerate() {
-                let clicked = if *main { main_button(ui, t, true) } else { ui.button(*t).clicked() };
-                if clicked {
-                    hit = Some(i);
-                }
-            }
-        });
-    });
-    hit
+/// A button of [`centered_buttons`]: the main action (filled with the accent, and whether it can
+/// be pressed yet) or a plain one. The main action goes last, on the right.
+pub enum Btn<'a> {
+    Plain(&'a str),
+    Main(&'a str, bool),
 }
 
-/// Ein gut sichtbares Kästchen zum Anhaken (das von egui ist auf Weiß kaum zu sehen),
-/// mit Text daneben; ob sich der Haken geändert hat.
+/// A row of buttons in the middle, in the given order, all as wide as the widest (or each as wide
+/// as its text when that would not fit), as in FormPly3D. Returns the index of a clicked one.
+pub fn centered_buttons(ui: &mut egui::Ui, buttons: &[Btn]) -> Option<usize> {
+    let texts: Vec<String> = buttons.iter().map(|b| match b { Btn::Plain(t) | Btn::Main(t, _) => (*t).to_string() }).collect();
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let own: Vec<f32> = texts.iter().map(|t| (ui.fonts_mut(|f| f.layout_no_wrap(t.clone(), font.clone(), TEXT).size().x) + 28.0).max(96.0)).collect();
+    let gap = 8.0;
+    let gaps = gap * (buttons.len().saturating_sub(1)) as f32;
+    let widest = own.iter().copied().fold(0.0, f32::max);
+    let widths = if widest * own.len() as f32 + gaps <= ui.available_width() { vec![widest; own.len()] } else { own };
+    let total = widths.iter().sum::<f32>() + gaps;
+    let mut pressed = None;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = gap;
+        ui.add_space(((ui.available_width() - total) / 2.0).max(0.0));
+        for (i, ((button, text), w)) in buttons.iter().zip(&texts).zip(widths).enumerate() {
+            let (b, enabled) = match button {
+                Btn::Main(_, enabled) => (egui::Button::new(RichText::new(text).color(Color32::WHITE)).fill(ACCENT), *enabled),
+                Btn::Plain(_) => (egui::Button::new(text.as_str()), true),
+            };
+            if ui.add_enabled_ui(enabled, |ui| ui.add_sized([w, 32.0], b.corner_radius(14.0))).inner.clicked() {
+                pressed = Some(i);
+            }
+        }
+    });
+    pressed
+}
+
+/// A menu row as in FormPly3D: icon, text and, where there is one, its keyboard shortcut. Closes
+/// the menu when clicked.
+pub fn menu_row(ui: &mut egui::Ui, icon: Icon, text: &str, keys: &str) -> bool {
+    let icon = egui::Atom::paint(egui::vec2(20.0, 20.0), move |ui, a| crate::icons::paint(ui.painter(), a.rect, icon, ICON));
+    let button = egui::Button::new((icon, text)).min_size(egui::vec2(0.0, 34.0));
+    let button = if keys.is_empty() { button } else { button.shortcut_text(RichText::new(keys).size(12.0).color(TEXT_DIM)) };
+    let clicked = ui.add(button).clicked();
+    if clicked {
+        ui.close();
+    }
+    clicked
+}
+
+/// A clearly visible box to tick (egui's own hardly shows on white), with text beside
+/// it; whether the tick changed.
 pub fn check(ui: &mut egui::Ui, on: &mut bool, text: &str) -> egui::Response {
     let galley = ui.painter().layout_no_wrap(text.to_string(), egui::FontId::proportional(14.0), TEXT);
     let size = egui::vec2(18.0 + if text.is_empty() { 0.0 } else { 8.0 + galley.size().x }, 22.0f32.max(galley.size().y));

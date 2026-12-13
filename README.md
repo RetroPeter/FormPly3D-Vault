@@ -15,10 +15,10 @@ liest einen Ordner mit STL-, 3MF-, OBJ-, STEP-, G-Code- und ZIP-Dateien ein, ers
 Vorschaubilder, ordnet alles nach Kategorien und schickt Modelle mit einem Klick an deinen
 Slicer oder an [FormPly3D](https://github.com/RetroPeter/FormPly3D). Mit
 [FormPly3D Sync](https://github.com/RetroPeter/FormPly3D-Sync) bleibt die Bibliothek auf
-allen PCs gleich, Ende-zu-Ende-verschlüsselt.
+allen Rechnern gleich, Ende-zu-Ende-verschlüsselt.
 
 > Deine Dateien bleiben, wo sie sind. Der Vault verschiebt und ändert nichts an deinen
-> Dateien. Tags, Notizen und Favoriten stehen in einem eigenen Index. Nur wenn mehrere PCs
+> Dateien. Tags, Notizen und Favoriten stehen in einem eigenen Index. Nur wenn mehrere Rechner
 > die Bibliothek teilen, legt er dafür den versteckten Ordner `.formply-vault` an.
 
 <p align="center">
@@ -56,19 +56,22 @@ allen PCs gleich, Ende-zu-Ende-verschlüsselt.
 - **An FormPly3D senden:** STEP, IGES, STL, 3MF, OBJ, glTF und `.formply` öffnen sich direkt
   in FormPly3D
 - **Modell löschen:** Der Mülleimer neben „Im Explorer zeigen“ legt alle Dateien eines
-  Modells in den Papierkorb von Windows (auf einem Netzlaufwerk: endgültig löschen, nach
-  deutlicher Rückfrage)
+  Modells in den Papierkorb (auf einem Netzlaufwerk: endgültig löschen, nach deutlicher
+  Rückfrage)
 - **Duplikate finden:** 3D- und Druckdateien mit gleichem Inhalt, die größten zuerst. Gesucht
   wird nur auf Knopfdruck (**„Scan starten“** unter „Duplikate“), im Hintergrund. Es zählt der
   Inhalt, nicht der Name: Mögliche Duplikate liest der Vault ganz und vergleicht sie Byte für
   Byte, nur geprüfte Gruppen erscheinen. Das Ergebnis bleibt mit dem Zeitpunkt der Suche
   erhalten, auch nach einem Neustart; hat sich die Bibliothek seither geändert, sagt der Vault
-  es dazu. Überzählige Kopien anhaken und in den Papierkorb von Windows verschieben (auf einem
-  Netzlaufwerk: löschen); von jeder Gruppe bleibt immer eine Datei. Was bewusst mehrfach da
-  ist, blendet **„Absichtlich doppelt“** aus, auch auf den anderen PCs. Bei einer Bibliothek
-  auf der NAS übernehmen die anderen PCs das Ergebnis, statt alles noch einmal zu lesen
-- **Bibliothek auf der NAS:** Liegt die Bibliothek auf einem Netzlaufwerk oder unter
-  `\\server\freigabe`, öffnen alle PCs denselben Ordner. Tags, Notizen & Co. teilen sie
+  es dazu. Neben jeder Kopie zeigt **„Modell“** rechts das Modell, zu dem sie gehört, mit
+  Vorschau und allen Dateien; so sieht man, wo eine Kopie noch gebraucht wird. Überzählige
+  Kopien anhaken und in den Papierkorb verschieben (auf einem Netzlaufwerk: löschen); von jeder
+  Gruppe bleibt immer eine Datei. Was bewusst mehrfach da
+  ist, blendet **„Absichtlich doppelt“** aus, auch auf den anderen Rechnern. Bei einer Bibliothek
+  auf der NAS übernehmen die anderen Rechner das Ergebnis, statt alles noch einmal zu lesen
+- **Bibliothek auf der NAS:** Liegt die Bibliothek auf einem Netzlaufwerk, unter
+  `\\server\freigabe` oder auf dem Mac auf einer unter `/Volumes` eingehängten Freigabe, öffnen
+  alle Rechner denselben Ordner. Tags, Notizen & Co. teilen sie
   automatisch, ganz ohne Sync-Server (siehe [Sync](#sync)). Systemordner der NAS wie
   `@eaDir`, `#recycle` und `#snapshot` überspringt der Vault
 - **Schnelles Einlesen mit Fortschritt:** Große Dateien liest der Vault nur stichprobenartig
@@ -126,7 +129,7 @@ Fassungen. Dateien über der Größengrenze des Servers (Standard 1024 MB) über
 und nennt sie im Protokoll. Der Punkt an der Wolke zeigt den Stand: grün aktuell, orange
 gleicht ab, rot Fehler.
 
-Tags, Notizen, Favoriten, Titelbilder und aufgeteilte Ordner gehen mit: Jeder PC schreibt
+Tags, Notizen, Favoriten, Titelbilder und aufgeteilte Ordner gehen mit: Jeder Rechner schreibt
 seine Änderungen in eine eigene Datei unter `.formply-vault/meta` in der Bibliothek, und der
 Sync bringt sie zu den anderen. Pro Modell gilt die jüngste Änderung.
 
@@ -134,8 +137,8 @@ Sync bringt sie zu den anderen. Pro Modell gilt die jüngste Änderung.
 
 Liegt die Bibliothek auf einer NAS (Netzlaufwerk wie `Z:` oder ein Pfad wie
 `\\DISKSTATION\Daten\3D-Druck`), lädt der Vault **keine Dateien** auf den Sync-Server: Sie
-liegen ja schon zentral, und jeder PC öffnet denselben Ordner. Nur Tags, Notizen, Favoriten,
-Titelbilder, aufgeteilte Ordner und das Ergebnis der Duplikat-Suche werden zwischen den PCs
+liegen ja schon zentral, und jeder Rechner öffnet denselben Ordner. Nur Tags, Notizen, Favoriten,
+Titelbilder, aufgeteilte Ordner und das Ergebnis der Duplikat-Suche werden zwischen den Rechnern
 geteilt, über denselben Ordner `.formply-vault/meta`. Dafür braucht es keinen Sync-Server.
 
 Die **Anmeldung am Sync-Server** ist hier freiwillig. Im Sync-Fenster mit Server, Benutzer,
@@ -145,7 +148,7 @@ Passwort und Sync-Passphrase anmelden:
   als Gerät.
 - Tags, Notizen und die übrigen Angaben in `.formply-vault/meta` werden mit der
   Sync-Passphrase **verschlüsselt**. Ein Vault ohne Anmeldung kann sie dann weder lesen noch
-  ändern; alle PCs brauchen dieselbe Passphrase.
+  ändern; alle Rechner brauchen dieselbe Passphrase.
 - **Verschlüsselt werden nur diese Metadaten.** Die Dateien auf der NAS bleiben unverändert
   und für jeden lesbar, der Zugriff auf die Freigabe hat. Wer zugreifen darf, legst du auf der
   NAS fest (Rechte der Freigabe).
@@ -204,7 +207,7 @@ weist das Sync-Fenster darauf hin; sie lassen sich in der Weboberfläche des Ser
 | Einstellungen, Sync-Anmeldung | `%APPDATA%\FormPly3D Vault` (Mac: `~/Library/Application Support/FormPly3D Vault`) |
 | Index (Tags, Notizen, Favoriten), Vorschaubilder, `absturz.log`, `langsam.log` (Schritte, die das Fenster länger als 0,1 s aufhalten) | `%LOCALAPPDATA%\FormPly3D Vault` (Mac: `~/Library/Caches/FormPly3D Vault`) |
 | Sync-Stand der Bibliothek | Ordner `.formply-sync` im Bibliotheksordner |
-| Gemeinsame Tags, Notizen & Co. (NAS oder Sync) | Ordner `.formply-vault/meta` im Bibliotheksordner, eine Datei pro PC |
+| Gemeinsame Tags, Notizen & Co. (NAS oder Sync) | Ordner `.formply-vault/meta` im Bibliotheksordner, eine Datei pro Rechner |
 | Sync-Zugang | Windows-Anmeldeinformationsverwaltung bzw. Schlüsselbund am Mac („FormPly 3D Sync“) |
 
 Den Index kannst du löschen, der Vault baut ihn neu auf. Dabei gehen nur Tags, Notizen,
@@ -261,7 +264,7 @@ unterstützen willst, freue ich mich über einen Kaffee.
 
 ## Lizenz
 
-© 2026 Peter Schäfer (Peter Klecks) · [www.FormPly3D.de](https://www.FormPly3D.de) · [www.PeterKlecks.de](https://www.PeterKlecks.de)
+© 2026 Peter Schäfer (RetroPeter) · [www.FormPly3D.de](https://www.FormPly3D.de) · [www.RetroPeter.de](https://www.RetroPeter.de)
 
 FormPly3D Vault ist freie Software unter der
 [GNU Affero General Public License v3.0 oder später](LICENSE) (AGPL-3.0-or-later).

@@ -1,7 +1,7 @@
-//! Kern von FormPly3D Vault: den Bibliotheksordner einlesen, zu Modellen gruppieren,
-//! Vorschaubilder und Druckdaten aus den Dateien lesen und alles mit Tags, Notizen und
-//! Favoriten in einem lokalen Index halten. Ohne Oberfläche, damit Windows-, iOS- und
-//! Android-App denselben Kern nutzen.
+//! The core of FormPly3D Vault: reading the library folder, grouping it into models,
+//! reading preview pictures and print data from the files and keeping it all, with tags,
+//! notes and favourites, in a local index. Without an interface, so the Windows, iOS and
+//! Android apps use the same core.
 
 pub mod kinds;
 pub mod library;

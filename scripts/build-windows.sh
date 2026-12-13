@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Baut FormPly3D-Vault.exe und den Installer FormPly3D-Vault-Setup-<Version>.exe.
-# Unter Linux (Cross-Compile mit MinGW):
+# Builds FormPly3D-Vault.exe and the installer FormPly3D-Vault-Setup-<Version>.exe.
+# Under Linux (cross-compiling with MinGW):
 #   rustup target add x86_64-pc-windows-gnu
 #   sudo apt install mingw-w64 nsis
-# Unter Windows (Git Bash): TARGET=x86_64-pc-windows-msvc ./scripts/build-windows.sh
+# Under Windows (Git Bash): TARGET=x86_64-pc-windows-msvc ./scripts/build-windows.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TARGET="${TARGET:-x86_64-pc-windows-gnu}"

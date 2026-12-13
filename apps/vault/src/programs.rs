@@ -1,6 +1,6 @@
-//! Andere Programme: Slicer finden und starten, FormPly3D öffnen, Dateien im Explorer (Mac:
-//! Finder) zeigen. Die Slicer-Suche stammt aus FormPly3D; auf dem Mac sind die Programme
-//! App-Pakete (`OrcaSlicer.app`) in „Programme“.
+//! Other programs: finding and starting slicers, opening FormPly3D, showing files in the
+//! Explorer (Mac: Finder). The slicer search comes from FormPly3D; on the Mac the programs
+//! are app bundles (`OrcaSlicer.app`) in "Applications".
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -67,8 +67,8 @@ pub fn no_window(c: &mut Command) -> &mut Command {
     c
 }
 
-/// Installationsordner aus der Windows-Programmliste (für Installationen außerhalb von
-/// „Programme“).
+/// Installation folders from the Windows program list (for installations outside
+/// "Program Files").
 fn registered_folders() -> Vec<PathBuf> {
     if !cfg!(windows) {
         return Vec::new();
@@ -95,7 +95,7 @@ fn registered_folders() -> Vec<PathBuf> {
     out
 }
 
-/// Alle bekannten Slicer auf diesem Rechner.
+/// All known slicers on this computer.
 pub fn find_slicers() -> Vec<Slicer> {
     let mut found: Vec<Slicer> = Vec::new();
     let mut add = |name: &str, exe: PathBuf| {
@@ -130,19 +130,19 @@ pub fn find_slicers() -> Vec<Slicer> {
     found
 }
 
-/// Name für ein selbst gewähltes Programm.
+/// The name for a program the user chose.
 pub fn name_of(exe: &Path) -> String {
     let stem = exe.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
     KNOWN.iter().find(|k| k.exes.iter().any(|e| e.eq_ignore_ascii_case(&format!("{stem}.exe")))).map_or(stem, |k| k.name.to_string())
 }
 
-/// Ob `p` ein App-Paket des Mac ist (`OrcaSlicer.app`).
+/// Whether `p` is a Mac app bundle (`OrcaSlicer.app`).
 fn is_app(p: &Path) -> bool {
     p.extension().is_some_and(|e| e.eq_ignore_ascii_case("app"))
 }
 
-/// Der Befehl, der `exe` mit `files` startet: ein App-Paket über `open`, mit den Dateien als
-/// Dokumente, oder (`own_start`) als neue Instanz mit den Dateien in der Befehlszeile.
+/// The command that starts `exe` with `files`: an app bundle through `open`, with the files
+/// as documents, or (`own_start`) as a new instance with the files on its command line.
 fn start(exe: &Path, files: &[PathBuf], own_start: bool) -> std::io::Result<()> {
     if !is_app(exe) {
         return Command::new(exe).args(files).spawn().map(|_| ());
@@ -156,18 +156,18 @@ fn start(exe: &Path, files: &[PathBuf], own_start: bool) -> std::io::Result<()> 
     c.args(files).spawn().map(|_| ())
 }
 
-/// Öffnet alle `files` auf einmal im Slicer (die Teile eines Modells landen zusammen auf der
-/// Platte).
+/// Opens all `files` at once in the slicer (the parts of a model land on the plate
+/// together).
 pub fn open_in(exe: &Path, files: &[PathBuf]) -> std::io::Result<()> {
     start(exe, files, false)
 }
 
-/// Öffnet `file` in FormPly3D, das je Start eine Datei aus seiner Befehlszeile öffnet.
+/// Opens `file` in FormPly3D, which opens one file from its command line per start.
 pub fn open_in_formply(exe: &Path, file: &Path) -> std::io::Result<()> {
     start(exe, &[file.to_path_buf()], true)
 }
 
-/// Ob das Programm `exe` (noch) da ist: eine Datei, auf dem Mac ein App-Paket.
+/// Whether the program `exe` is (still) there: a file, on the Mac an app bundle.
 pub fn exists(exe: &Path) -> bool {
     exe.is_file() || (is_app(exe) && exe.is_dir())
 }
@@ -175,7 +175,7 @@ pub fn exists(exe: &Path) -> bool {
 /// Die Endungen, die die Programmauswahl zeigt.
 pub const PROGRAM_EXTENSIONS: &[&str] = if cfg!(target_os = "macos") { &["app"] } else { &["exe"] };
 
-/// Tastennamen, wie die Tastatur sie zeigt: auf dem Mac ⌘ und ⇧ für Strg/Ctrl und Umschalt/Shift.
+/// Key names as the keyboard shows them: on the Mac ⌘ and ⇧ for Strg/Ctrl and Umschalt/Shift.
 pub fn keys(text: &str) -> std::borrow::Cow<'_, str> {
     if cfg!(target_os = "macos") {
         return text.replace("Strg+", "⌘").replace("Ctrl+", "⌘").replace("Umschalt+", "⇧").replace("Shift+", "⇧").into();
@@ -183,12 +183,12 @@ pub fn keys(text: &str) -> std::borrow::Cow<'_, str> {
     text.into()
 }
 
-/// „Im Explorer zeigen“, auf dem Mac „Im Finder zeigen“.
+/// "Show in Explorer", on the Mac "Show in Finder".
 pub fn reveal_label() -> &'static str {
     if cfg!(target_os = "macos") { t!("Im Finder zeigen", "Show in Finder") } else { t!("Im Explorer zeigen", "Show in Explorer") }
 }
 
-/// FormPly3D auf diesem Rechner (Installation für den Benutzer oder für alle).
+/// FormPly3D on this computer (installed for the user or for everyone).
 pub fn find_formply() -> Option<PathBuf> {
     let mut cands = Vec::new();
     if let Some(l) = std::env::var_os("LOCALAPPDATA") {
@@ -205,8 +205,8 @@ pub fn find_formply() -> Option<PathBuf> {
     cands.into_iter().find(|p| exists(p))
 }
 
-/// Mit dem Programm öffnen, das das System für die Datei vorsieht. Unter Windows über den
-/// Explorer, nicht „cmd /C start“: cmd liest & ^ % in einem Dateinamen als Befehle.
+/// Opens with the program the system has for the file. Under Windows through the
+/// Explorer, not "cmd /C start": cmd reads & ^ % in a file name as commands.
 #[cfg(windows)]
 pub fn open_default(file: &Path) -> std::io::Result<()> {
     use std::os::windows::process::CommandExt;
@@ -224,7 +224,7 @@ pub fn open_default(file: &Path) -> std::io::Result<()> {
     Command::new("xdg-open").arg(file).spawn().map(|_| ())
 }
 
-/// Zeigt die Datei im Explorer bzw. Finder (markiert), sonst öffnet ihren Ordner.
+/// Shows the file in the Explorer or Finder (selected), otherwise opens its folder.
 pub fn reveal(path: &Path) -> std::io::Result<()> {
     if cfg!(windows) {
         explorer_select(path)

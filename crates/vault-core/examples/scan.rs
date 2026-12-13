@@ -1,5 +1,5 @@
-//! Liest einen Ordner ein und zeigt, was der Vault daraus macht:
-//! `cargo run --example scan -- <ordner> [pro-datei]`
+//! Reads a folder and shows what the Vault makes of it:
+//! `cargo run --example scan -- <folder> [pro-datei]`
 use vault_core::*;
 
 fn main() {

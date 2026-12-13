@@ -17,7 +17,7 @@ fn decimal(v: f32, unit: &str) -> String {
     if crate::i18n::english() { s } else { s.replace('.', ",") }
 }
 
-/// Name einer Dateiart in der Sprache des Fensters.
+/// The name of a file kind in the window's language.
 fn kind_label(k: Kind) -> &'static str {
     match k {
         Kind::Image => t!("Bild", "Picture"),

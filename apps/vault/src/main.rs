@@ -1,4 +1,4 @@
-//! FormPly3D Vault: die Bibliothek für 3D-Druck-Dateien.
+//! FormPly3D Vault: the library for 3D printing files.
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 
 #[macro_use]
@@ -19,7 +19,7 @@ fn icon() -> Option<egui::IconData> {
     Some(egui::IconData { width: img.width(), height: img.height(), rgba: img.into_raw() })
 }
 
-/// Schreibt Abstürze in `absturz.log` im Datenordner, damit sie sich nachvollziehen lassen.
+/// Writes crashes to `absturz.log` in the data folder, so they can be traced.
 fn crash_log() {
     let path = prefs::Dirs::get().data.join("absturz.log");
     let default = std::panic::take_hook();
@@ -35,11 +35,11 @@ fn crash_log() {
     }));
 }
 
-/// Port, an dem eine laufende Vault-Instanz auf einen zweiten Start lauscht.
+/// The port on which a running Vault listens for a second start.
 const INSTANCE_PORT: u16 = 47391;
 
-/// Läuft der Vault schon? Dann wird das vorhandene Fenster geweckt und `None` geliefert.
-/// Sonst lauscht diese Instanz und setzt das Flag, wenn ein zweiter Start kommt.
+/// Is the Vault already running? Then the existing window is woken and `None` returned.
+/// Otherwise this instance listens and sets the flag when a second start comes.
 fn single_instance() -> Option<Arc<AtomicBool>> {
     use std::net::{TcpListener, TcpStream};
     let addr = std::net::SocketAddr::from(([127, 0, 0, 1], INSTANCE_PORT));

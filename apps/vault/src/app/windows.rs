@@ -15,11 +15,16 @@ impl VaultApp {
     /// One row of the settings: the name on the left, the controls on the right.
     fn setting_row(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui)) {
         ui.horizontal_top(|ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(220.0, 34.0), Sense::hover());
+            // the choices start where FormPly3D's do: a 220 px name column, then a 24 px gap
+            let (r, _) = ui.allocate_exact_size(vec2(244.0 - ui.spacing().item_spacing.x, 34.0), Sense::hover());
             ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, label, FontId::proportional(15.0), TEXT);
             ui.vertical(add);
         });
-        ui.add_space(12.0);
+    }
+
+    /// The grey line between two settings.
+    fn rule(ui: &mut egui::Ui) {
+        ui.add(egui::Separator::default().spacing(10.0));
     }
 
     pub(super) fn settings(&mut self, ctx: &egui::Context) {
@@ -36,7 +41,7 @@ impl VaultApp {
             .resizable(false)
             .min_width(WIN_W)
             .max_width(WIN_W)
-            .anchor(egui::Align2::CENTER_TOP, [0.0, 80.0])
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
                 ui.set_width(WIN_W - 28.0);
                 ui.add_space(6.0);
@@ -48,6 +53,7 @@ impl VaultApp {
                         save = true;
                     }
                 });
+                Self::rule(ui);
                 Self::setting_row(ui, t!("Bibliothek", "Library"), |ui| {
                     ui.horizontal(|ui| {
                         let path =
@@ -61,6 +67,7 @@ impl VaultApp {
                         }
                     });
                 });
+                Self::rule(ui);
                 Self::setting_row(ui, t!("Modelle bilden", "Models"), |ui| {
                     let sel = if self.prefs.mode == GroupMode::PerFolder { 0 } else { 1 };
                     if let Some(i) = style::segmented(ui, &[t!("Pro Ordner", "Per folder"), t!("Pro Datei", "Per file")], sel) {
@@ -83,6 +90,7 @@ impl VaultApp {
                         .color(TEXT_DIM),
                     );
                 });
+                Self::rule(ui);
                 Self::setting_row(ui, t!("Kachelgröße", "Tile size"), |ui| {
                     let sel = TILE_SIZES.iter().position(|s| (*s - self.prefs.tile).abs() < 1.0).unwrap_or(1);
                     if let Some(i) = style::segmented(ui, &[t!("Klein", "Small"), t!("Mittel", "Medium"), t!("Groß", "Large")], sel) {
@@ -90,6 +98,7 @@ impl VaultApp {
                         save = true;
                     }
                 });
+                Self::rule(ui);
                 Self::setting_row(ui, "Slicer", |ui| {
                     let current = self.prefs.slicer.as_ref().map_or_else(
                         || self.slicers.first().map_or(t!("keiner gefunden", "none found").to_string(), |s| tf!("Automatisch ({})", "Automatic ({})", s.name)),
@@ -119,6 +128,7 @@ impl VaultApp {
                         }
                     });
                 });
+                Self::rule(ui);
                 Self::setting_row(ui, "FormPly3D", |ui| {
                     ui.horizontal(|ui| {
                         let path = self.formply.as_ref().map_or_else(|| t!("nicht gefunden", "not found").to_string(), |p| p.display().to_string());
@@ -132,6 +142,7 @@ impl VaultApp {
                         }
                     });
                 });
+                Self::rule(ui);
                 Self::setting_row(ui, t!("Lokale Vorschauen verwenden", "Use local previews"), |ui| {
                     let sel = if self.prefs.local_previews { 0 } else { 1 };
                     if let Some(i) = style::segmented(ui, &[t!("Ein", "On"), t!("Aus", "Off")], sel) {
@@ -156,12 +167,14 @@ impl VaultApp {
                         .color(TEXT_DIM),
                     );
                 });
+                Self::rule(ui);
                 Self::setting_row(ui, t!("Vorschaubilder", "Previews"), |ui| {
                     if ui.button(t!("Alle neu erstellen", "Make all again")).clicked() {
                         self.jobs.clear_cache();
                         self.thumbs.clear();
                     }
                 });
+                Self::rule(ui);
                 Self::setting_row(ui, t!("Tastenkürzel", "Shortcuts"), |ui| {
                     if ui.button(t!("Anzeigen (F1)", "Show (F1)")).clicked() {
                         self.keys_open = true;
@@ -187,7 +200,7 @@ impl VaultApp {
         let mut open = self.about_open;
         // as tall as the screen allows: egui would otherwise keep a scrolled window small
         let tall = (ctx.content_rect().height() - 160.0).max(200.0);
-        egui::Window::new(t!("Über FormPly3D Vault", "About FormPly3D Vault")).open(&mut open).collapsible(false).resizable(false).default_width(600.0).max_width(600.0).anchor(egui::Align2::CENTER_TOP, [0.0, 60.0]).show(ctx, |ui| {
+        egui::Window::new(t!("Über FormPly3D Vault", "About FormPly3D Vault")).open(&mut open).collapsible(false).resizable(false).default_width(600.0).max_width(600.0).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
             egui::ScrollArea::vertical().max_height(tall).min_scrolled_height(tall).show(ui, |ui| {
                 ui.vertical_centered(about_body);
             });
@@ -206,7 +219,7 @@ impl VaultApp {
             .resizable(false)
             .min_width(WIN_W)
             .max_width(WIN_W)
-            .anchor(egui::Align2::CENTER_TOP, [0.0, 80.0])
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
                 ui.set_width(WIN_W - 28.0);
                 egui::Grid::new("keys").num_columns(2).spacing(vec2(24.0, 8.0)).show(ui, |ui| {
@@ -303,10 +316,12 @@ fn about_body(ui: &mut egui::Ui) {
     head.append(env!("CARGO_PKG_VERSION"), 0.0, egui::TextFormat { font_id: FontId::proportional(20.0), color: TEXT_DIM, valign: egui::Align::BOTTOM, ..Default::default() });
     ui.label(head);
     ui.add_space(4.0);
-    ui.label(RichText::new("© 2026 Peter Schäfer (Peter Klecks)").size(14.0));
+    ui.label(RichText::new("© 2026 Peter Schäfer (RetroPeter)").size(14.0));
     ui.label(RichText::new(t!("FormPly3D, FormPly3D Sync und FormPly3D Vault", "FormPly3D, FormPly3D Sync and FormPly3D Vault")).size(14.0));
-    link_row(ui, &[("www.FormPly3D.de", "https://www.FormPly3D.de".into()), ("www.PeterKlecks.de", "https://www.PeterKlecks.de".into())]);
-    ui.add_space(16.0);
+    link_row(ui, &[("www.FormPly3D.de", "https://www.FormPly3D.de".into()), ("www.RetroPeter.de", "https://www.RetroPeter.de".into())]);
+    ui.add_space(12.0);
+    ui.separator();
+    ui.add_space(12.0);
     // supporting the project
     egui::Frame::new().fill(Color32::from_rgb(0xFF, 0xF8, 0xE1)).stroke(Stroke::new(1.0, Color32::from_rgb(0xF3, 0xE2, 0xA6))).corner_radius(12.0).inner_margin(Margin::same(16)).show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -321,7 +336,9 @@ fn about_body(ui: &mut egui::Ui) {
             }
         });
     });
-    ui.add_space(16.0);
+    ui.add_space(12.0);
+    ui.separator();
+    ui.add_space(12.0);
     // the license and where to go
     ui.label(RichText::new(t!("Freie Software unter der GNU Affero General Public License, Version 3 oder später.", "Free software under the GNU Affero General Public License, version 3 or later.")).size(13.0).color(dim));
     link_row(ui, &[(t!("Quellcode", "Source code"), SOURCE_URL.to_string()), (t!("Fehler melden", "Report a problem"), issues.clone()), (t!("Lizenzen", "Licenses"), format!("{SOURCE_URL}/blob/main/THIRD_PARTY_LICENSES.md"))]);

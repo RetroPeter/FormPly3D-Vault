@@ -1,7 +1,7 @@
-//! Die lokale Bibliothek: Index aller Modelle mit Tags, Notizen, Favoriten, Prüfsummen,
-//! eingebetteten Vorschaubildern und Druckdaten, in einer SQLite-Datei.
+//! The local library: an index of all models with tags, notes, favourites, checksums,
+//! embedded preview pictures and print data, in one SQLite file.
 //!
-//! Die Dateien selbst bleiben, wo sie sind: Der Vault verschiebt und ändert nichts.
+//! The files themselves stay where they are: the Vault moves and changes nothing.
 
 use crate::kinds::{Kind, ModelFormat, PrintFormat};
 use crate::meta::{self, ImageFormat, PrintInfo, Thumbnail};
@@ -25,8 +25,8 @@ pub enum Error {
     Io(#[from] io::Error),
     #[error("kein solches Modell")]
     NotFound,
-    /// Der Ordner ist leer, der Index kennt aber Modelle: eher ein nicht verbundenes Laufwerk
-    /// als eine geleerte Bibliothek. Der Index bleibt, wie er ist (mit Tags und Notizen).
+    /// The folder is empty, but the index knows models: rather a drive that is not connected
+    /// than an emptied library. The index stays as it is (with tags and notes).
     #[error("Der Bibliotheksordner ist leer. Ist das Laufwerk verbunden?")]
     EmptyFolder,
 }
@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS fullhash (rel TEXT PRIMARY KEY, size INTEGER NOT NULL
 /// the whole file, so a big library on a NAS is not read in full.
 const VERSION: i64 = 2;
 
-/// Die Bibliothek eines Ordners.
+/// The library of one folder.
 mod duplicates;
 mod shared;
 
@@ -90,19 +90,19 @@ pub struct Library {
     journal: Option<MetaLog>,
 }
 
-/// Was ein Einlesen geändert hat.
+/// What a scan changed.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
 pub struct RefreshReport {
     pub models: usize,
     pub added: usize,
     pub removed: usize,
-    /// Umbenannte oder verschobene Modelle, die Tags und Notizen behalten haben.
+    /// Renamed or moved models that kept their tags and notes.
     pub moved: usize,
-    /// Neu gelesene Dateien (neu oder geändert); alle anderen kamen aus dem Index.
+    /// Files read anew (new or changed); all others came from the index.
     pub hashed: usize,
 }
 
-/// Eine Zeile der Modellliste.
+/// One row of the model list.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ModelRow {
     pub id: i64,
@@ -111,23 +111,23 @@ pub struct ModelRow {
     pub category: Vec<String>,
     pub favorite: bool,
     pub tags: Vec<String>,
-    /// Druckbare Dateien (Modelle, Druckdateien, ZIPs mit Modellen).
+    /// Printable files (models, print files, ZIPs with models).
     pub parts: usize,
-    /// Größe aller Dateien des Modells.
+    /// The size of all the model's files.
     pub bytes: u64,
     /// Vorkommende Formate, z. B. `["STL", "3MF"]`.
     pub formats: Vec<String>,
     /// Titelbild (Bild-Datei des Modells), falls vorhanden.
     pub cover: Option<String>,
-    /// Das Titelbild hat jemand von Hand gewählt (sonst: das erste Bild im Ordner).
+    /// Somebody chose the cover by hand (otherwise: the first picture in the folder).
     pub cover_user: bool,
-    /// Datei mit eingebettetem Vorschaubild, falls vorhanden.
+    /// The file with an embedded preview picture, if there is one.
     pub thumb_file: Option<i64>,
     pub added_at: i64,
     pub updated_at: i64,
 }
 
-/// Eine Datei eines Modells.
+/// One file of a model.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct FileRow {
     pub id: i64,
@@ -147,7 +147,7 @@ impl FileRow {
     }
 }
 
-/// Alles zu einem Modell.
+/// Everything about one model.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ModelDetail {
     pub row: ModelRow,
@@ -155,7 +155,7 @@ pub struct ModelDetail {
     pub files: Vec<FileRow>,
 }
 
-/// Sortierung der Liste.
+/// The order of the list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Sort {
@@ -167,23 +167,23 @@ pub enum Sort {
     Category,
 }
 
-/// Filter für die Liste. Alles leer = alle Modelle.
+/// Filter for the list. Everything empty = all models.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Query {
-    /// Suchwörter; jedes muss in Name, Kategorie, Tag, Dateiname oder Notiz vorkommen.
+    /// Search words; each must occur in name, category, tag, file name or note.
     pub text: String,
     /// Alle diese Tags (UND).
     pub tags: Vec<String>,
-    /// Nur diese Kategorie und darunter.
+    /// Only this category and below.
     pub category: Vec<String>,
-    /// Nur Modelle mit einem dieser Formate ("STL", "3MF", "G-Code" …).
+    /// Only models with one of these formats ("STL", "3MF", "G-Code" …).
     pub formats: Vec<String>,
     pub favorites: bool,
     pub sort: Sort,
     pub descending: bool,
 }
 
-/// Eine Kategorie mit der Zahl ihrer Modelle (inklusive Unterkategorien).
+/// A category with the number of its models (subcategories included).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CategoryCount {
     pub path: Vec<String>,
@@ -194,7 +194,7 @@ fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-/// Gespeichert wird die Art als JSON (`"image"`, `{"model":"stl"}`).
+/// The kind is stored as JSON (`"image"`, `{"model":"stl"}`).
 fn kind_str(k: Kind) -> String {
     serde_json::to_string(&k).unwrap_or_default()
 }
@@ -203,7 +203,7 @@ fn kind_parse(s: &str) -> Kind {
     serde_json::from_str(s).unwrap_or(Kind::Other)
 }
 
-/// SHA-256 einer Datei (hex), gestreamt.
+/// The SHA-256 of a file (hex), streamed.
 pub fn sha256_file(path: &Path) -> io::Result<String> {
     let mut f = fs::File::open(path)?;
     let mut h = Sha256::new();
@@ -218,15 +218,15 @@ pub fn sha256_file(path: &Path) -> io::Result<String> {
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// Bis zu dieser Größe wird eine Datei ganz gelesen.
+/// Up to this size a file is read in full.
 const WHOLE_UP_TO: u64 = 256 << 10;
 const SAMPLE: u64 = 64 << 10;
 
-/// Inhaltlicher Fingerabdruck einer Datei (SHA-256, hex): Kleine Dateien ganz, große über
-/// Größe, Anfang, Ende und vier Stichproben aus der Mitte. So muss eine große Bibliothek auf
-/// einer NAS beim ersten Einlesen nicht komplett über das Netz gelesen werden. Für Duplikate
-/// genügt das zum Finden; bevor etwas gelöscht wird, vergleicht [`sha256_file`] den ganzen
-/// Inhalt.
+/// A fingerprint of a file's content (SHA-256, hex): small files in full, large ones by
+/// size, start, end and four samples from the middle. That way a large library on a NAS
+/// need not be read over the network completely at the first scan. For duplicates that is
+/// enough to find them; before anything is deleted, [`sha256_file`] compares the whole
+/// content.
 pub fn fingerprint(path: &Path) -> io::Result<String> {
     use std::io::{Seek, SeekFrom};
     let mut f = fs::File::open(path)?;
@@ -271,7 +271,7 @@ struct Prepared {
 }
 
 impl Library {
-    /// Öffnet (oder erzeugt) den Index `db` für den Bibliotheksordner `root`.
+    /// Opens (or creates) the index `db` for the library folder `root`.
     pub fn open(db: &Path, root: &Path) -> Result<Library> {
         if let Some(dir) = db.parent() {
             fs::create_dir_all(dir)?;
@@ -287,7 +287,7 @@ impl Library {
         Ok(Library { conn, root: root.to_path_buf(), journal: None })
     }
 
-    /// Ein Index nur im Speicher (Tests, Vorschau).
+    /// An index in memory only (tests, preview).
     pub fn in_memory(root: &Path) -> Result<Library> {
         let conn = Connection::open_in_memory()?;
         conn.execute_batch("PRAGMA foreign_keys = ON;")?;
@@ -299,19 +299,19 @@ impl Library {
         &self.root
     }
 
-    /// Absoluter Pfad einer Datei der Bibliothek.
+    /// The absolute path of a file of the library.
     pub fn path_of(&self, rel: &str) -> PathBuf {
         scan::abs(&self.root, rel)
     }
 
-    /// Liest den Ordner neu ein und bringt den Index auf Stand. Nur neue oder geänderte
-    /// Dateien werden gelesen. Tags, Notizen und Favoriten wandern mit, wenn ein Modell
-    /// umbenannt oder verschoben wird oder der Modus wechselt.
+    /// Reads the folder again and brings the index up to date. Only new or changed files are
+    /// read. Tags, notes and favourites move along when a model is renamed or moved or the
+    /// mode changes.
     pub fn refresh(&mut self, mode: GroupMode) -> Result<RefreshReport> {
         self.refresh_with(mode, &Progress::default())
     }
 
-    /// Wie [`Library::refresh`], mit Fortschritt für die Anzeige.
+    /// Like [`Library::refresh`], with progress for display.
     pub fn refresh_with(&mut self, mode: GroupMode, progress: &Progress) -> Result<RefreshReport> {
         let split = self.split_folders()?;
         let known: scan::ZipCache = self.setting(ZIPS_KEY)?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
@@ -326,7 +326,7 @@ impl Library {
         Ok(rep)
     }
 
-    /// Die Ordner, die „in Einzelmodelle aufgeteilt“ sind (relative Pfade).
+    /// The folders that are "split into single models" (relative paths).
     pub fn split_folders(&self) -> Result<HashSet<String>> {
         Ok(self.setting(SPLIT_KEY)?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default())
     }
@@ -337,9 +337,9 @@ impl Library {
         self.set_setting(SPLIT_KEY, &serde_json::to_string(&v).unwrap_or_default())
     }
 
-    /// „In Einzelmodelle aufteilen“: Das Ordner-Modell `id` wird beim nächsten Einlesen zu
-    /// einer Kategorie, jede Datei darin zu einem eigenen Modell (mit den Tags des Ordners).
-    /// Gibt den Ordner zurück; `false`, wenn das Modell kein Ordner-Modell ist.
+    /// "Split into single models": at the next scan the folder model `id` becomes a category,
+    /// every file in it a model of its own (with the folder's tags).
+    /// Returns the folder; `false` when the model is not a folder model.
     pub fn split_model(&mut self, id: i64) -> Result<bool> {
         let key: String = self.conn.query_row("SELECT key FROM models WHERE id = ?1", [id], |r| r.get(0)).optional()?.ok_or(Error::NotFound)?;
         let Some(folder) = key.strip_prefix("d:") else {
@@ -352,7 +352,7 @@ impl Library {
         Ok(true)
     }
 
-    /// Macht das Aufteilen rückgängig: Der Ordner wird wieder ein Modell.
+    /// Undoes the splitting: the folder becomes one model again.
     pub fn join_folder(&mut self, folder: &str) -> Result<()> {
         let mut split = self.split_folders()?;
         if split.remove(folder) {
@@ -578,7 +578,7 @@ impl Library {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Die Modelle, gefiltert und sortiert.
+    /// The models, filtered and sorted.
     pub fn models(&self, q: &Query) -> Result<Vec<ModelRow>> {
         let mut rows = self.rows(None)?;
         let words: Vec<String> = q.text.split_whitespace().map(str::to_lowercase).collect();
@@ -623,7 +623,7 @@ impl Library {
         Ok(rows)
     }
 
-    /// Ein Modell mit Dateien und Notiz.
+    /// One model with its files and note.
     pub fn model(&self, id: i64) -> Result<ModelDetail> {
         let row = self.rows(Some(id))?.pop().ok_or(Error::NotFound)?;
         let note: String = self.conn.query_row("SELECT note FROM models WHERE id = ?1", [id], |r| r.get(0))?;
@@ -645,7 +645,7 @@ impl Library {
         self.files_where("id = ?1", id)?.pop().ok_or(Error::NotFound)
     }
 
-    /// Das eingebettete Vorschaubild einer Datei (aus 3MF oder G-Code).
+    /// The embedded preview picture of a file (from 3MF or G-code).
     pub fn embedded_thumbnail(&self, file_id: i64) -> Result<Option<Thumbnail>> {
         let r = self
             .conn
@@ -656,14 +656,14 @@ impl Library {
         Ok(r.map(|(data, f)| Thumbnail { format: f.and_then(|f| serde_json::from_str(&format!("\"{f}\"")).ok()).unwrap_or(ImageFormat::Png), data }))
     }
 
-    /// Alle Tags mit der Zahl ihrer Modelle, alphabetisch.
+    /// All tags with the number of their models, alphabetically.
     pub fn tags(&self) -> Result<Vec<(String, usize)>> {
         let mut st = self.conn.prepare("SELECT tag, COUNT(*) FROM tags GROUP BY tag COLLATE NOCASE ORDER BY tag COLLATE NOCASE")?;
         let v = st.query_map([], |r| Ok((r.get(0)?, r.get::<_, i64>(1)? as usize)))?.collect::<rusqlite::Result<_>>()?;
         Ok(v)
     }
 
-    /// Alle Kategorien als flache Liste (Eltern vor Kindern) mit Modellzahlen.
+    /// All categories as a flat list (parents before children) with model counts.
     pub fn categories(&self) -> Result<Vec<CategoryCount>> {
         let mut st = self.conn.prepare("SELECT category, COUNT(*) FROM models GROUP BY category")?;
         let mut counts: BTreeMap<Vec<String>, usize> = BTreeMap::new();
@@ -692,7 +692,7 @@ impl Library {
 
     // ---------- writing ----------
 
-    /// Setzt die Tags eines Modells (leere und doppelte werden entfernt).
+    /// Sets a model's tags (empty and double ones are removed).
     pub fn set_tags(&mut self, id: i64, tags: &[String]) -> Result<()> {
         let old = self.model_tags(id)?;
         let new: Vec<&str> = tags.iter().map(|t| t.trim()).filter(|t| !t.is_empty()).collect();
@@ -724,7 +724,7 @@ impl Library {
         Ok(())
     }
 
-    /// Fügt mehreren Modellen einen Tag hinzu.
+    /// Adds a tag to several models.
     pub fn add_tag(&mut self, ids: &[i64], tag: &str) -> Result<()> {
         let tag = tag.trim();
         if tag.is_empty() {
@@ -740,7 +740,7 @@ impl Library {
         Ok(())
     }
 
-    /// Entfernt einen Tag von mehreren Modellen.
+    /// Removes a tag from several models.
     pub fn remove_tag(&mut self, ids: &[i64], tag: &str) -> Result<()> {
         let tx = self.conn.transaction()?;
         for id in ids {
@@ -752,7 +752,7 @@ impl Library {
         Ok(())
     }
 
-    /// Benennt einen Tag überall um (oder führt ihn mit einem bestehenden zusammen).
+    /// Renames a tag everywhere (or merges it with an existing one).
     pub fn rename_tag(&mut self, from: &str, to: &str) -> Result<()> {
         let to = to.trim();
         let keys: Vec<String> = {
@@ -792,7 +792,7 @@ impl Library {
         Ok(())
     }
 
-    /// Legt das Titelbild fest (ein Bild des Modells) oder setzt es mit `None` auf automatisch.
+    /// Sets the cover (a picture of the model) or, with `None`, puts it back to automatic.
     pub fn set_cover(&mut self, id: i64, rel: Option<&str>) -> Result<()> {
         match rel {
             Some(r) => changed(self.conn.execute("UPDATE models SET cover = ?2, cover_user = 1 WHERE id = ?1", params![id, r])?)?,
@@ -831,7 +831,7 @@ fn file_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<FileRow> {
     })
 }
 
-/// Vorschaubild und Druckdaten, soweit die Datei sie mitbringt. Fehler zählen als „nichts“.
+/// Preview picture and print data, as far as the file brings them. Errors count as "nothing".
 fn read_meta(path: &Path, kind: Kind) -> (Option<Thumbnail>, Option<PrintInfo>) {
     let r = match kind {
         Kind::Model(ModelFormat::ThreeMf) => meta::read_3mf(path),

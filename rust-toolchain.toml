@@ -1,4 +1,4 @@
-# Dieselbe Rust-Version wie der CAD-Kern und FormPly3D.
+# The same Rust version as the CAD core and FormPly3D.
 [toolchain]
 channel = "1.99.1"
 components = ["rustfmt", "clippy"]

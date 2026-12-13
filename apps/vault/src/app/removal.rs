@@ -4,7 +4,7 @@
 use super::{DupJob, VaultApp, size_text};
 use crate::icons::{self, Icon};
 use crate::programs;
-use crate::style::{self, ACCENT, LINE, TEXT, TEXT_DIM};
+use crate::style::{self, ACCENT, Btn, LINE, TEXT, TEXT_DIM};
 use egui::{RichText, Stroke};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -23,9 +23,9 @@ fn original_of(g: &[FileRow]) -> String {
 /// Where removed files go.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Removal {
-    /// Into the Windows recycle bin, to be restored from there.
+    /// Into the system's recycle bin (Windows) / trash (macOS), to be restored from there.
     RecycleBin,
-    /// For good: a network drive has no Windows recycle bin (asking for one would delete
+    /// For good: a network drive has no system recycle bin (asking for one would delete
     /// anyway, without saying so).
     Permanent,
 }
@@ -38,19 +38,23 @@ impl Removal {
     pub(super) fn remove(self, paths: &[PathBuf]) -> Result<(), String> {
         match self {
             Removal::RecycleBin => trash::delete_all(paths).map_err(|e| e.to_string()),
-            Removal::Permanent => paths.iter().try_for_each(|p| std::fs::remove_file(p).map_err(|e| format!("{}: {e}", p.display()))),
+            // every file is tried; a locked or missing one does not stop the rest
+            Removal::Permanent => {
+                let failed: Vec<String> = paths.iter().filter_map(|p| std::fs::remove_file(p).err().map(|e| format!("{}: {e}", p.display()))).collect();
+                if failed.is_empty() { Ok(()) } else { Err(failed.join("; ")) }
+            }
         }
     }
 
     fn duplicates_intro(self) -> &'static str {
         match self {
             Removal::RecycleBin => t!(
-                "3D- und Druckdateien mit genau gleichem Inhalt, die größten zuerst. Hake an, was weg kann: Es kommt in den Papierkorb von Windows und lässt sich dort wiederherstellen.",
-                "3D and print files with exactly the same content, biggest first. Tick what can go: it moves to the Windows recycle bin and can be restored from there."
+                "3D- und Druckdateien mit genau gleichem Inhalt, die größten zuerst. Hake an, was weg kann: Es kommt in den Papierkorb und lässt sich dort wiederherstellen.",
+                "3D and print files with exactly the same content, biggest first. Tick what can go: it moves to the recycle bin and can be restored from there."
             ),
             Removal::Permanent => t!(
-                "3D- und Druckdateien mit genau gleichem Inhalt, die größten zuerst. Hake an, was weg kann: Es wird auf dem Netzlaufwerk gelöscht. Netzlaufwerke haben keinen Papierkorb von Windows.",
-                "3D and print files with exactly the same content, biggest first. Tick what can go: it is deleted on the network drive. Network drives have no Windows recycle bin."
+                "3D- und Druckdateien mit genau gleichem Inhalt, die größten zuerst. Hake an, was weg kann: Es wird auf dem Netzlaufwerk gelöscht. Netzlaufwerke haben keinen Papierkorb.",
+                "3D and print files with exactly the same content, biggest first. Tick what can go: it is deleted on the network drive. Network drives have no recycle bin."
             ),
         }
     }
@@ -80,12 +84,12 @@ impl Removal {
         let size = size_text(bytes);
         match (self, n == 1) {
             (Removal::RecycleBin, true) => tf!(
-                "1 Datei ({size}) wird in den Papierkorb von Windows verschoben. Dort kannst du sie wiederherstellen.",
-                "1 file ({size}) is moved to the Windows recycle bin. You can restore it from there."
+                "1 Datei ({size}) wird in den Papierkorb verschoben. Dort kannst du sie wiederherstellen.",
+                "1 file ({size}) is moved to the recycle bin. You can restore it from there."
             ),
             (Removal::RecycleBin, false) => tf!(
-                "{n} Dateien ({size}) werden in den Papierkorb von Windows verschoben. Dort kannst du sie wiederherstellen.",
-                "{n} files ({size}) are moved to the Windows recycle bin. You can restore them from there."
+                "{n} Dateien ({size}) werden in den Papierkorb verschoben. Dort kannst du sie wiederherstellen.",
+                "{n} files ({size}) are moved to the recycle bin. You can restore them from there."
             ),
             (Removal::Permanent, true) => {
                 tf!("1 Datei ({size}) wird auf dem Netzlaufwerk endgültig gelöscht.", "1 file ({size}) is deleted for good on the network drive.")
@@ -101,8 +105,8 @@ impl Removal {
         let files = if n == 1 { t!("1 Datei", "1 file").to_string() } else { tf!("{n} Dateien", "{n} files") };
         match self {
             Removal::RecycleBin => tf!(
-                "„{name}“ mit {files} ({size}) wird in den Papierkorb von Windows verschoben. Dort kannst du es wiederherstellen.",
-                "“{name}” with {files} ({size}) is moved to the Windows recycle bin. You can restore it from there."
+                "„{name}“ mit {files} ({size}) wird in den Papierkorb verschoben. Dort kannst du es wiederherstellen.",
+                "“{name}” with {files} ({size}) is moved to the recycle bin. You can restore it from there."
             ),
             Removal::Permanent => tf!(
                 "„{name}“ mit {files} ({size}) wird auf dem Netzlaufwerk endgültig gelöscht.",
@@ -111,7 +115,7 @@ impl Removal {
         }
     }
 
-    /// "„Drache“ in den Papierkorb verschoben" / "… gelöscht".
+    /// "“Dragon” moved to the recycle bin" / "… deleted".
     fn done(self, what: &str) -> String {
         match self {
             Removal::RecycleBin => tf!("{what} in den Papierkorb verschoben", "Moved {what} to the recycle bin"),
@@ -122,20 +126,16 @@ impl Removal {
     /// The body of the "really?" question; `Some(true)` = yes, `Some(false)` = cancel.
     /// `trash_days`: while sync runs, how long the server keeps what is deleted.
     fn ask(self, ui: &mut egui::Ui, text: &str, trash_days: Option<i64>) -> Option<bool> {
-        let mut answer = None;
         ui.set_width(480.0);
         let (title, colour, go) = match self {
             Removal::RecycleBin => (t!("In den Papierkorb verschieben?", "Move to the recycle bin?"), TEXT, t!("In den Papierkorb", "Move to recycle bin")),
             Removal::Permanent => (t!("Endgültig löschen?", "Delete for good?"), ACCENT, t!("Endgültig löschen", "Delete for good")),
         };
-        ui.label(RichText::new(title).size(18.0).strong().color(colour));
-        ui.add_space(6.0);
-        ui.label(text);
         let note = match self {
             Removal::Permanent => Some(
                 t!(
-                    "Netzlaufwerke haben keinen Papierkorb von Windows. Ist auf der NAS für diese Freigabe ein Papierkorb eingeschaltet (Synology: #recycle), liegen die Dateien dort.",
-                    "Network drives have no Windows recycle bin. If the NAS has a recycle bin switched on for this share (Synology: #recycle), the files end up there."
+                    "Netzlaufwerke haben keinen Papierkorb. Ist auf der NAS für diese Freigabe ein Papierkorb eingeschaltet (Synology: #recycle), liegen die Dateien dort.",
+                    "Network drives have no recycle bin. If the NAS has a recycle bin switched on for this share (Synology: #recycle), the files end up there."
                 )
                 .to_string(),
             ),
@@ -147,20 +147,24 @@ impl Removal {
                 ),
             }),
         };
-        if let Some(note) = note {
-            ui.add_space(4.0);
-            style::dim(ui, note);
-        }
-        ui.add_space(12.0);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if style::main_button(ui, go, true) {
-                answer = Some(true);
-            }
-            if ui.button(t!("Abbrechen", "Cancel")).clicked() {
-                answer = Some(false);
+        // a short question: everything in the middle, like the buttons below it
+        ui.vertical_centered(|ui| {
+            ui.label(RichText::new(title).size(17.0).strong().color(colour));
+            ui.add_space(6.0);
+            ui.label(text);
+            if let Some(note) = note {
+                ui.add_space(4.0);
+                style::dim(ui, note);
             }
         });
-        answer
+        ui.add_space(4.0);
+        ui.separator();
+        ui.add_space(4.0);
+        match style::centered_buttons(ui, &[Btn::Plain(t!("Abbrechen", "Cancel")), Btn::Main(go, true)]) {
+            Some(0) => Some(false),
+            Some(_) => Some(true),
+            None => None,
+        }
     }
 }
 
@@ -171,7 +175,7 @@ impl VaultApp {
 
     pub(super) fn duplicates_view(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        ui.label(RichText::new(t!("Duplikate", "Duplicates")).size(18.0).strong());
+        ui.label(RichText::new(t!("Duplikate", "Duplicates")).size(17.0).strong());
         let removal = self.removal();
         style::dim(ui, removal.duplicates_intro());
         ui.add_space(8.0);
@@ -226,6 +230,8 @@ impl VaultApp {
         });
         ui.add_space(8.0);
         let mut ignore: Option<String> = None;
+        // Some(model) shows that model beside the list, Some(None) closes it again
+        let mut show_model: Option<Option<i64>> = None;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             let Some(lib) = &self.lib else { return };
             for g in &self.duplicates.groups {
@@ -249,8 +255,8 @@ impl VaultApp {
                             if ui
                                 .button(t!("Absichtlich doppelt", "Intentionally twice"))
                                 .on_hover_text(t!(
-                                    "Diese Dateien bleiben bewusst mehrfach. Die Gruppe wird nicht mehr gezeigt, auch auf deinen anderen PCs.",
-                                    "These files are kept several times on purpose. The group is no longer shown, on your other PCs either."
+                                    "Diese Dateien bleiben bewusst mehrfach. Die Gruppe wird nicht mehr gezeigt, auch auf deinen anderen Rechnern.",
+                                    "These files are kept several times on purpose. The group is no longer shown, on your other computers either."
                                 ))
                                 .clicked()
                             {
@@ -273,6 +279,12 @@ impl VaultApp {
                             }
                             let text = RichText::new(&f.rel);
                             ui.label(if on { text.strikethrough().color(TEXT_DIM) } else { text });
+                            // the model this copy belongs to, beside the list: whether it is still
+                            // needed there is what decides (the copies themselves are alike)
+                            let shown = self.detail.as_ref().is_some_and(|d| d.row.id == f.model_id);
+                            if ui.add(egui::Button::new(t!("Modell", "Model")).selected(shown)).on_hover_text(t!("Das Modell zeigen, zu dem diese Kopie gehört", "Show the model this copy belongs to")).clicked() {
+                                show_model = Some((!shown).then_some(f.model_id));
+                            }
                         });
                     }
                 });
@@ -280,6 +292,10 @@ impl VaultApp {
             }
             self.dup_ignored_line(ui);
         });
+        if let Some(model) = show_model {
+            self.selected = model.into_iter().collect();
+            self.load_detail();
+        }
         if let Some(sha) = ignore
             && let Some(lib) = &mut self.lib
         {
@@ -312,7 +328,7 @@ impl VaultApp {
         }
         let scanned = self.duplicates.scanned_at;
         let label = if scanned.is_some() { t!("Erneut scannen", "Scan again") } else { t!("Scan starten", "Start scan") };
-        if style::centered_buttons(ui, &[(label, true)]).is_some() {
+        if style::centered_buttons(ui, &[Btn::Main(label, true)]).is_some() {
             self.duplicates_job(DupJob::Search);
         }
         let note = match scanned {
@@ -380,9 +396,13 @@ impl VaultApp {
         let keep: BTreeSet<String> = groups.iter().filter(|g| g.iter().all(|f| self.dup_marked.contains(&f.rel))).map(|g| original_of(g)).collect();
         // the groups were read in full; a file changed since then is not touched
         let mut paths: Vec<PathBuf> = Vec::new();
-        let mut differ = 0;
+        let (mut differ, mut missing) = (0, 0);
         for g in groups {
-            if !g.iter().any(|f| !self.dup_marked.contains(&f.rel) || keep.contains(&f.rel)) {
+            // a copy must still be on disk after this (an unticked one, or the kept original);
+            // if none is there any more (moved or deleted since the scan), keep this group's
+            // copies rather than lose the only content
+            if !g.iter().any(|f| (!self.dup_marked.contains(&f.rel) || keep.contains(&f.rel)) && lib.path_of(&f.rel).is_file()) {
+                missing += 1;
                 continue;
             }
             for f in g.iter().filter(|f| self.dup_marked.contains(&f.rel) && !keep.contains(&f.rel)) {
@@ -396,15 +416,20 @@ impl VaultApp {
                 }
             }
         }
-        if differ > 0 {
-            self.say(tf!("{differ} Dateien wurden inzwischen geändert und bleiben", "{differ} files have changed meanwhile and stay"), ctx);
-        }
         let n = paths.len();
         let removal = self.removal();
+        let mut extra = Vec::new();
+        if differ > 0 {
+            extra.push(tf!("{differ} inzwischen geändert", "{differ} changed meanwhile"));
+        }
+        if missing > 0 {
+            extra.push(tf!("{missing} Gruppen ohne sichere Kopie übersprungen", "{missing} groups without a safe copy skipped"));
+        }
+        let suffix = if extra.is_empty() { String::new() } else { format!(" ({})", extra.join(", ")) };
         match removal.remove(&paths) {
             Ok(()) => {
                 self.dup_marked.clear();
-                self.say(removal.done(&tf!("{n} Duplikate", "{n} duplicates")), ctx);
+                self.say(format!("{}{suffix}", removal.done(&tf!("{n} Duplikate", "{n} duplicates"))), ctx);
             }
             Err(e) => self.say(tf!("Löschen fehlgeschlagen: {e}", "Deleting failed: {e}"), ctx),
         }

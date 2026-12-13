@@ -1,4 +1,4 @@
-//! Dreiecksnetze aus STL (binär und ASCII), OBJ und 3MF lesen.
+//! Reading triangle meshes from STL (binary and ASCII), OBJ and 3MF.
 
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::io::{self, BufReader, Read};
 use std::path::Path;
 
-/// Ein Dreiecksnetz: je drei Punkte ein Dreieck, in Millimetern (bzw. den Einheiten der Datei).
+/// A triangle mesh: every three points one triangle, in millimetres (or the file's units).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Mesh {
     pub tris: Vec<[[f32; 3]; 3]>,
@@ -27,7 +27,7 @@ impl Mesh {
         self.tris.is_empty()
     }
 
-    /// Kleinste und größte Ecke der Hülle.
+    /// The smallest and the largest corner of the bounding box.
     pub fn bounds(&self) -> Option<([f32; 3], [f32; 3])> {
         let mut it = self.tris.iter().flatten().filter(|p| p.iter().all(|c| c.is_finite()));
         let first = *it.next()?;
@@ -56,7 +56,7 @@ impl Mesh {
     }
 }
 
-/// Liest ein Netz nach der Endung der Datei (STL, OBJ, 3MF).
+/// Reads a mesh by the file's extension (STL, OBJ, 3MF).
 pub fn load(path: &Path) -> Result<Mesh, MeshError> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     match ext.as_str() {
@@ -67,10 +67,10 @@ pub fn load(path: &Path) -> Result<Mesh, MeshError> {
     }
 }
 
-/// Größte Datei, die aus einem ZIP gelesen wird (entpackt).
+/// The largest file read from a ZIP (unpacked).
 const ZIP_ENTRY_MAX: u64 = 512 << 20;
 
-/// Die Netze in einem ZIP (STL, OBJ, 3MF, auch in Unterordnern), ohne es zu entpacken.
+/// The meshes in a ZIP (STL, OBJ, 3MF, in subfolders too), without unpacking it.
 pub fn load_zip(path: &Path) -> Result<Vec<Mesh>, MeshError> {
     let mut zip = zip::ZipArchive::new(BufReader::new(std::fs::File::open(path)?)).map_err(|e| MeshError::Format(e.to_string()))?;
     let mut out = Vec::new();
@@ -105,7 +105,7 @@ pub fn load_zip(path: &Path) -> Result<Vec<Mesh>, MeshError> {
     Ok(out)
 }
 
-/// Alle Netze einer Datei: eines für STL/OBJ/3MF, mehrere für ein ZIP.
+/// All meshes of a file: one for STL/OBJ/3MF, several for a ZIP.
 pub fn load_all(path: &Path) -> Result<Vec<Mesh>, MeshError> {
     if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
         load_zip(path)
@@ -116,7 +116,7 @@ pub fn load_all(path: &Path) -> Result<Vec<Mesh>, MeshError> {
 
 // ---------- STL ----------
 
-/// STL, binär oder ASCII.
+/// STL, binary or ASCII.
 pub fn stl(b: &[u8]) -> Result<Mesh, MeshError> {
     if b.len() >= 84 {
         let n = u32::from_le_bytes([b[80], b[81], b[82], b[83]]) as usize;
@@ -158,7 +158,7 @@ pub fn stl(b: &[u8]) -> Result<Mesh, MeshError> {
 
 // ---------- OBJ ----------
 
-/// Wavefront OBJ (nur Geometrie; Vielecke werden in Fächer zerlegt).
+/// Wavefront OBJ (geometry only; polygons are split into fans).
 pub fn obj(b: &[u8]) -> Result<Mesh, MeshError> {
     let text = String::from_utf8_lossy(b);
     let mut verts: Vec<[f32; 3]> = Vec::new();
@@ -297,8 +297,8 @@ fn parse_model(src: impl io::BufRead) -> Result<ModelFile, MeshError> {
     Ok(mf)
 }
 
-/// 3MF: alle Teile der Druckplatte, mit ihren Transformationen (auch Bambu/Orca-Projekte, deren
-/// Netze in eigenen Dateien unter `3D/Objects/` liegen).
+/// 3MF: all parts of the print plate, with their transformations (Bambu/Orca projects too,
+/// whose meshes lie in files of their own under `3D/Objects/`).
 pub fn threemf(file: impl Read + io::Seek) -> Result<Mesh, MeshError> {
     let mut zip = zip::ZipArchive::new(BufReader::new(file)).map_err(|e| MeshError::Format(e.to_string()))?;
     let names: Vec<String> = zip.file_names().filter_map(|n| n.ok().map(|n| n.into_owned())).collect();

@@ -1,6 +1,6 @@
-; FormPly3D Vault – Windows-Installer (NSIS 3)
-; Installiert für alle Benutzer nach C:\Programme\FormPly3D Vault (Administratorrechte nötig).
-; Eine ältere Fassung im Benutzerordner (bis 1.0.0-Vorabversionen) wird dabei entfernt.
+; FormPly3D Vault – Windows installer (NSIS 3)
+; Installs for all users into C:\Program Files\FormPly3D Vault (needs administrator rights).
+; An older version in the user folder (up to the 1.0.0 pre-releases) is removed on the way.
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
@@ -9,7 +9,7 @@ Unicode true
 !define EXE "FormPly3D-Vault.exe"
 !define REGKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FormPly3D-Vault"
 !ifndef VERSION
-  !define VERSION "1.0.6"
+  !define VERSION "1.0.7"
 !endif
 !ifndef DIST
   !define DIST "..\..\dist\windows"
@@ -28,7 +28,7 @@ VIAddVersionKey "ProductName" "${APP}"
 VIAddVersionKey "FileDescription" "${APP} – Installation"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" "© 2026 Peter Schäfer (Peter Klecks), GNU AGPL v3 oder später"
+VIAddVersionKey "LegalCopyright" "© 2026 Peter Schäfer (RetroPeter), GNU AGPL v3 oder später"
 
 !define MUI_ICON "..\..\apps\vault\assets\formply3d-vault.ico"
 !define MUI_UNICON "..\..\apps\vault\assets\formply3d-vault.ico"
@@ -103,7 +103,7 @@ Section "${APP}" SecMain
   WriteRegStr HKLM "Software\${APP}" "InstallDir" "$INSTDIR"
   WriteRegStr HKLM "${REGKEY}" "DisplayName" "${APP}"
   WriteRegStr HKLM "${REGKEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKLM "${REGKEY}" "Publisher" "Peter Schäfer (Peter Klecks)"
+  WriteRegStr HKLM "${REGKEY}" "Publisher" "Peter Schäfer (RetroPeter)"
   WriteRegStr HKLM "${REGKEY}" "DisplayIcon" "$INSTDIR\${EXE}"
   WriteRegStr HKLM "${REGKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "${REGKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -137,5 +137,5 @@ Section "Uninstall"
   Delete "$DESKTOP\${APP}.lnk"
   DeleteRegKey HKLM "${REGKEY}"
   DeleteRegKey HKLM "Software\${APP}"
-  ; Bibliothek, Index, Vorschaubilder und Einstellungen des Benutzers bleiben erhalten
+  ; the user's library, index, preview pictures and settings are kept
 SectionEnd

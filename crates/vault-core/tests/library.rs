@@ -1,4 +1,4 @@
-//! Tests gegen eine kleine Bibliothek, aufgebaut wie die Testbibliothek in Dokumente.
+//! Tests against a small library, built like the test library in Documents.
 
 use std::fs;
 use std::io::Write;
@@ -128,7 +128,7 @@ fn file_mode_makes_every_file_a_model() {
     assert_eq!(by_name(&models, "vase spiral").category, ["Downloads", "Vase"]);
     assert_eq!(by_name(&models, "Kabelhalter PLA 0.2mm").category, ["Werkstatt"]);
     // 5 Drache + 2 Ritter + Katze + 2 Kabelhalter + 3 Clips + Dose + G-Code + Seifenschale
-    // + Vase + Boot.zip + Einzelteil = 19 (das ZIP nur mit Bildern zählt nicht)
+    // + Vase + Boot.zip + Einzelteil = 19 (the ZIP with pictures only does not count)
     assert_eq!(models.len(), 19);
 }
 
@@ -334,7 +334,7 @@ fn split_a_folder_into_single_models_and_back() {
     assert_eq!((back.parts, back.tags.clone()), (2, vec!["Küche".to_string()]));
 }
 
-/// Zwei PCs auf derselben Bibliothek (wie auf einer NAS): Was einer setzt, sieht der andere.
+/// Two computers on the same library (as on a NAS): what one sets, the other sees.
 #[test]
 fn shared_metadata_between_two_devices() {
     let t = library();
@@ -408,7 +408,7 @@ fn a_duplicate_search_is_shared_with_the_other_devices() {
     assert_eq!(b.apply_journal().unwrap(), (false, false), "nothing new: nothing changes");
 }
 
-/// NAS-Ordner wie @eaDir zählen nicht; ein unlesbarer Ordner löscht nichts aus dem Index.
+/// NAS folders like @eaDir do not count; an unreadable folder deletes nothing from the index.
 #[test]
 fn nas_folders_and_unreadable_folders() {
     let t = library();

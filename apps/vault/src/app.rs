@@ -1,6 +1,6 @@
-//! Die Oberfläche von FormPly3D Vault: Kopfleiste mit Suche, Sync, Einstellungen und Info,
-//! links Bibliothek, Kategorien, Tags und Formate, in der Mitte die Kacheln, rechts das
-//! gewählte Modell. Alle Texte auf Deutsch und Englisch.
+//! The interface of FormPly3D Vault: a top bar with search, sync, settings and About, on the
+//! left library, categories, tags and formats, in the middle the tiles, on the right the
+//! chosen model. Every text in German and English.
 
 use send::SendDialog;
 use crate::jobs::{Done, Jobs, fnv};
@@ -24,7 +24,7 @@ mod send;
 mod tree;
 mod windows;
 
-/// Wo der Quelltext liegt (für „Über“).
+/// Where the source code lives (for "About").
 const SOURCE_URL: &str = "https://github.com/RetroPeter/FormPly3D-Vault";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -146,18 +146,18 @@ pub(crate) fn size_text(b: u64) -> String {
     if crate::i18n::english() { s } else { s.replace('.', ",") }
 }
 
-/// Die Formatnamen aus dem Kern ("Archiv") in der Sprache des Fensters.
+/// The format names from the core ("Archiv") in the window's language.
 fn format_label(f: &str) -> &str {
     if f == "Archiv" { t!("Archiv", "Archive") } else { f }
 }
 
-/// Kann FormPly3D diese Datei öffnen?
+/// Can FormPly3D open this file?
 fn formply_opens(k: Kind) -> bool {
     use ModelFormat::*;
     matches!(k, Kind::Model(Formply | Step | Iges | Stl | ThreeMf | Obj | Gltf))
 }
 
-/// Gehört in den Slicer?
+/// Does it belong in the slicer?
 fn slicer_takes(k: Kind) -> bool {
     use ModelFormat::*;
     matches!(k, Kind::Model(Stl | ThreeMf | Obj | Step | Amf | Ply) | Kind::Print(_))
@@ -270,13 +270,13 @@ impl VaultApp {
     }
 
     /// Shared metadata (tags, notes, favourites, covers, split folders) is on when the library
-    /// lies on a network drive (every PC opens it) or this PC syncs it through a server.
+    /// lies on a network drive (every computer opens it) or this computer syncs it through a server.
     fn journal_wanted(&self) -> bool {
         self.network || self.sync.signed_in()
     }
 
     /// Switches the shared metadata on or off as needed, locked with the sync passphrase once
-    /// it was checked; on: what this PC already has goes along once, and what still lies open
+    /// it was checked; on: what this computer already has goes along once, and what still lies open
     /// on the share is locked.
     fn update_journal(&mut self) {
         let want = self.journal_wanted().then_some(self.sync.meta_keys().is_some());
@@ -343,7 +343,7 @@ impl VaultApp {
         self.jobs.refresh(index_path(&self.dirs, &root), root, self.prefs.mode);
     }
 
-    /// Liste, Kategorien, Tags und das gewählte Modell neu aus dem Index lesen.
+    /// Reads list, categories, tags and the chosen model anew from the index.
     fn reload(&mut self) {
         let Some(lib) = &self.lib else { return };
         let mut q = self.query.clone();
@@ -445,7 +445,7 @@ impl VaultApp {
                                     self.say(tf!("Bibliothek aktualisiert: {}", "Library updated: {}", parts.join(", ")), ctx);
                                 }
                             }
-                            // models that came in may have tags or notes from other PCs
+                            // models that came in may have tags or notes from other computers
                             if let Some(lib) = &mut self.lib
                                 && lib.journal().is_some()
                             {
@@ -628,7 +628,8 @@ impl eframe::App for VaultApp {
         if self.lib.is_some() {
             self.side_bar(ui);
             self.status_bar(ui);
-            if self.nav != Nav::Duplicates {
+            // among the duplicates only the model asked for with its Modell button
+            if self.nav != Nav::Duplicates || self.detail.is_some() {
                 self.detail_panel(ui);
             }
         }

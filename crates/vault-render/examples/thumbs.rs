@@ -1,4 +1,4 @@
-//! Vorschaubilder für alle Modelle eines Ordners: `cargo run --release --example thumbs -- <ordner> <ziel>`
+//! Preview pictures for all models of a folder: `cargo run --release --example thumbs -- <folder> <target>`
 use std::time::Instant;
 use vault_core::{GroupMode, Library, Query};
 
