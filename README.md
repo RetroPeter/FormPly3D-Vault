@@ -196,7 +196,7 @@ weist das Sync-Fenster darauf hin; sie lassen sich in der Weboberfläche des Ser
 | STEP, IGES | ✓ | | ✓ | ✓ |
 | glTF | ✓ | | | ✓ |
 | AMF, PLY | ✓ | | ✓ | |
-| `.formply` | ✓ | Vorschau aus der Datei | | ✓ |
+| `.formply` | ✓ | drehbar (ab mit FormPly3D 1.0.8 gespeichert), sonst Bild aus der Datei | | ✓ |
 | G-Code, BGCode | ✓ | eingebettetes Bild | ✓ | |
 | Bilder, PDF, Text | als Teil des Modells | als Titelbild | | |
 

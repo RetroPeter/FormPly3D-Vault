@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.0.8
+
+- FormPly3D-Designs lassen sich wie STL-Dateien als 3D-Vorschau drehen. Dafür muss das Design mit FormPly3D 1.0.8 oder neuer gespeichert sein; ältere zeigen weiter ihr Bild. Liegt im selben Ordner eine Druckdatei (STL, 3MF …), zeigt die Vorschau wie bisher diese.
+- Duplikate: Die Zeitangabe ist ausgeschrieben („Zuletzt gesucht vor 6 Stunden.“); mit „Std.“ standen am Satzende zwei Punkte.
+- Einstellungen: Die Trennstriche reichen bis an beide Ränder des Fensters.
+- Einstellungen: Die Zeilen stehen so dicht wie in FormPly3D; das Fenster wird dadurch niedriger.
+
 ## 1.0.7
 
 - Graue Trennstriche wie in FormPly3D: zwischen den Einstellungen, im Info-Fenster um den Kaffee-Kasten und über den Knöpfen in den Fenstern zum Löschen und im Sync-Fenster. Die Knöpfe beim Löschen stehen jetzt in der Mitte.

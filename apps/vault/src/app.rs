@@ -388,9 +388,16 @@ impl VaultApp {
         }
     }
 
+    /// The files the turnable view is drawn from: the print files, or without any the FormPly3D
+    /// designs, whose display mesh the app saves with them (beside an export of the same part
+    /// they would only show it twice).
     fn renderable(&self, d: &ModelDetail) -> Vec<PathBuf> {
         let lib = self.lib.as_ref().expect("library open");
-        d.files.iter().filter(|f| vault_render::can_render(&f.rel)).map(|f| lib.path_of(&f.rel)).collect()
+        let mut files: Vec<_> = d.files.iter().filter(|f| vault_render::can_render(&f.rel)).collect();
+        if files.is_empty() {
+            files = d.files.iter().filter(|f| f.kind == Kind::Model(ModelFormat::Formply)).collect();
+        }
+        files.into_iter().map(|f| lib.path_of(&f.rel)).collect()
     }
 
     /// `fast`: while the mouse turns the model (coarse, quick); otherwise sharp.

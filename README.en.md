@@ -187,7 +187,7 @@ so; they can be removed in the server's web interface with **"Empty Vault data"*
 | STEP, IGES | ✓ | | ✓ | ✓ |
 | glTF | ✓ | | | ✓ |
 | AMF, PLY | ✓ | | ✓ | |
-| `.formply` | ✓ | preview from the file | | ✓ |
+| `.formply` | ✓ | turnable (once saved with FormPly3D 1.0.8 or later), else the picture in the file | | ✓ |
 | G-code, BGCode | ✓ | embedded picture | ✓ | |
 | Pictures, PDF, text | as part of the model | as cover | | |
 

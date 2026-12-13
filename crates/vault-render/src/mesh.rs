@@ -1,4 +1,4 @@
-//! Reading triangle meshes from STL (binary and ASCII), OBJ and 3MF.
+//! Reading triangle meshes from STL (binary and ASCII), OBJ, 3MF and FormPly3D designs.
 
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
@@ -56,13 +56,14 @@ impl Mesh {
     }
 }
 
-/// Reads a mesh by the file's extension (STL, OBJ, 3MF).
+/// Reads a mesh by the file's extension (STL, OBJ, 3MF, FormPly3D design).
 pub fn load(path: &Path) -> Result<Mesh, MeshError> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     match ext.as_str() {
         "stl" => stl(&std::fs::read(path)?),
         "obj" => obj(&std::fs::read(path)?),
         "3mf" => threemf(std::fs::File::open(path)?),
+        "formply" => formply(std::fs::File::open(path)?),
         _ => Err(MeshError::Unsupported),
     }
 }
@@ -112,6 +113,63 @@ pub fn load_all(path: &Path) -> Result<Vec<Mesh>, MeshError> {
     } else {
         load(path).map(|m| vec![m])
     }
+}
+
+// ---------- FormPly3D design ----------
+
+/// The largest display mesh FormPly3D saves with a design.
+const FORMPLY_MESH_MAX: u64 = 8 << 20;
+
+/// A FormPly3D design: the display mesh the app saves with it since 1.0.8 (`cache/preview.bin`
+/// in the design's ZIP, one block per body). A design without one (saved by an older version,
+/// with a sketch open or a failed step, or too large for the app's limit) has no mesh to read.
+pub fn formply(file: impl Read + io::Seek) -> Result<Mesh, MeshError> {
+    let mut zip = zip::ZipArchive::new(BufReader::new(file)).map_err(|e| MeshError::Format(e.to_string()))?;
+    let part = zip.by_name("cache/preview.bin").map_err(|_| MeshError::Format("Design ohne Anzeige-Netz".into()))?;
+    let mut b = Vec::new();
+    // one byte past the limit shows a part that is too large, whatever size it declares
+    part.take(FORMPLY_MESH_MAX + 1).read_to_end(&mut b)?;
+    if b.len() as u64 > FORMPLY_MESH_MAX {
+        return Err(MeshError::Format("Anzeige-Netz zu groß".into()));
+    }
+    let mut out = Mesh::default();
+    let mut rest = b.as_slice();
+    while !rest.is_empty() {
+        rest = formply_body(rest, &mut out).ok_or_else(|| MeshError::Format("Anzeige-Netz beschädigt".into()))?;
+    }
+    Ok(out)
+}
+
+/// Adds one body's triangles and returns the bytes after its block; `None` when the block is
+/// damaged. A block: "SCMESH01" or "SCMESH02", the number of coordinates and of corner indices
+/// (u64, little-endian; "02" also the number of normal coordinates), then the coordinates (f64),
+/// the indices (u32) and the normals (f64, not needed here).
+fn formply_body<'a>(b: &'a [u8], out: &mut Mesh) -> Option<&'a [u8]> {
+    let shaded = match b.get(..8)? {
+        b"SCMESH01" => false,
+        b"SCMESH02" => true,
+        _ => return None,
+    };
+    // no count is larger than the block itself, so the sizes below cannot overflow
+    let count = |at: usize| usize::try_from(u64::from_le_bytes(b.get(at..at + 8)?.try_into().ok()?)).ok().filter(|n| *n <= b.len());
+    let (coords, corners) = (count(8)?, count(16)?);
+    let (normals, header) = if shaded { (count(24)?, 32) } else { (0, 24) };
+    let indices = header + coords * 8;
+    let end = indices + corners * 4 + normals * 8;
+    if coords % 3 != 0 || corners % 3 != 0 || end > b.len() {
+        return None;
+    }
+    let point = |i: usize| -> Option<[f32; 3]> {
+        let index = u32::from_le_bytes(b.get(indices + i * 4..indices + i * 4 + 4)?.try_into().ok()?) as usize;
+        let at = header + index.checked_mul(24).filter(|_| index < coords / 3)?;
+        let c = |k: usize| Some(f64::from_le_bytes(b.get(at + k * 8..at + k * 8 + 8)?.try_into().ok()?) as f32);
+        Some([c(0)?, c(1)?, c(2)?])
+    };
+    out.tris.reserve(corners / 3);
+    for t in 0..corners / 3 {
+        out.tris.push([point(t * 3)?, point(t * 3 + 1)?, point(t * 3 + 2)?]);
+    }
+    b.get(end..)
 }
 
 // ---------- STL ----------
@@ -351,6 +409,67 @@ fn push_object(o: &Object, t: &Transform, out: &mut Mesh) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A body's block as FormPly3D writes it: `normals` makes it the shaded kind.
+    fn formply_block(points: &[[f64; 3]], corners: &[u32], normals: bool) -> Vec<u8> {
+        let mut b = if normals { b"SCMESH02".to_vec() } else { b"SCMESH01".to_vec() };
+        b.extend((points.len() as u64 * 3).to_le_bytes());
+        b.extend((corners.len() as u64).to_le_bytes());
+        if normals {
+            b.extend((corners.len() as u64 * 3).to_le_bytes());
+        }
+        b.extend(points.iter().flatten().flat_map(|c| c.to_le_bytes()));
+        b.extend(corners.iter().flat_map(|i| i.to_le_bytes()));
+        if normals {
+            b.extend(corners.iter().flat_map(|_| [0f64, 0., 1.]).flat_map(|c| c.to_le_bytes()));
+        }
+        b
+    }
+
+    fn design(preview: Option<&[u8]>) -> io::Cursor<Vec<u8>> {
+        use std::io::Write;
+        let mut z = zip::ZipWriter::new(io::Cursor::new(Vec::new()));
+        let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        z.start_file("container.json", stored).unwrap();
+        z.write_all(b"{}").unwrap();
+        if let Some(p) = preview {
+            z.start_file("cache/preview.bin", stored).unwrap();
+            z.write_all(p).unwrap();
+        }
+        z.finish().unwrap()
+    }
+
+    #[test]
+    fn formply_design_gives_the_bodies_of_its_display_mesh() {
+        let square = [[0., 0., 0.], [10., 0., 0.], [10., 10., 0.], [0., 10., 0.]];
+        let mut bin = formply_block(&square, &[0, 1, 2, 0, 2, 3], true);
+        bin.extend(formply_block(&[[0., 0., 5.], [1., 0., 5.], [0., 1., 5.]], &[0, 1, 2], false));
+        let m = formply(design(Some(&bin))).unwrap();
+        assert_eq!(m.tris.len(), 3);
+        assert_eq!(m.tris[1], [[0., 0., 0.], [10., 10., 0.], [0., 10., 0.]]);
+        assert_eq!(m.tris[2], [[0., 0., 5.], [1., 0., 5.], [0., 1., 5.]]);
+    }
+
+    #[test]
+    fn formply_design_without_or_with_a_damaged_display_mesh_is_refused() {
+        // saved by an older version: no display mesh
+        assert!(formply(design(None)).is_err());
+        let good = formply_block(&[[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]], &[0, 1, 2], true);
+        // cut short, a corner that points past the points, an unknown kind, counts beyond the block
+        let mut past = good.clone();
+        past[32 + 9 * 8..32 + 9 * 8 + 4].copy_from_slice(&3u32.to_le_bytes());
+        let mut kind = good.clone();
+        kind[7] = b'9';
+        let mut huge = good.clone();
+        huge[8..16].copy_from_slice(&u64::MAX.to_le_bytes());
+        for damaged in [&good[..good.len() - 1], &past, &kind, &huge, &good[..20]] {
+            assert!(formply(design(Some(damaged))).is_err());
+        }
+        // rubbish after a whole block
+        let mut trailing = good.clone();
+        trailing.extend(b"x");
+        assert!(formply(design(Some(&trailing))).is_err());
+    }
 
     #[test]
     fn stl_ascii_and_binary() {

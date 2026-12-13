@@ -260,9 +260,9 @@ impl VaultApp {
             ui.add_space(4.0);
             ui.separator();
             ui.add_space(4.0);
-            match style::centered_buttons(ui, &[Btn::Plain(t!("Abbrechen", "Cancel")), Btn::Main(t!("Senden", "Send"), n > 0)]) {
-                Some(0) => cancel = true,
-                Some(_) => send = true,
+            match style::centered_buttons(ui, &[Btn::plain(t!("Abbrechen", "Cancel"), false), Btn::main(t!("Senden", "Send"), n > 0, true)]) {
+                Some(false) => cancel = true,
+                Some(true) => send = true,
                 None => {}
             }
         });

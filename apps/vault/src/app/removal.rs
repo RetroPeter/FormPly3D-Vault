@@ -160,11 +160,7 @@ impl Removal {
         ui.add_space(4.0);
         ui.separator();
         ui.add_space(4.0);
-        match style::centered_buttons(ui, &[Btn::Plain(t!("Abbrechen", "Cancel")), Btn::Main(go, true)]) {
-            Some(0) => Some(false),
-            Some(_) => Some(true),
-            None => None,
-        }
+        style::centered_buttons(ui, &[Btn::plain(t!("Abbrechen", "Cancel"), false), Btn::main(go, true, true)])
     }
 }
 
@@ -328,7 +324,7 @@ impl VaultApp {
         }
         let scanned = self.duplicates.scanned_at;
         let label = if scanned.is_some() { t!("Erneut scannen", "Scan again") } else { t!("Scan starten", "Start scan") };
-        if style::centered_buttons(ui, &[Btn::Main(label, true)]).is_some() {
+        if style::centered_buttons(ui, &[Btn::main(label, true, ())]).is_some() {
             self.duplicates_job(DupJob::Search);
         }
         let note = match scanned {
@@ -480,13 +476,16 @@ impl VaultApp {
     }
 }
 
-/// How long ago a Unix time was: "vor 5 Minuten", "gerade eben".
+/// How long ago a Unix time was: "vor 5 Minuten", "gerade eben". Written out, as a sentence
+/// may end with it (an abbreviation's full stop would double the sentence's).
 fn ago(at: i64) -> String {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
     match (now - at).max(0) {
         s if s < 60 => t!("gerade eben", "just now").to_string(),
-        s if s < 3600 => tf!("vor {} Min.", "{} min ago", s / 60),
-        s if s < 86_400 => tf!("vor {} Std.", "{} h ago", s / 3600),
+        s if s < 120 => t!("vor 1 Minute", "1 min ago").to_string(),
+        s if s < 3600 => tf!("vor {} Minuten", "{} min ago", s / 60),
+        s if s < 7200 => t!("vor 1 Stunde", "1 h ago").to_string(),
+        s if s < 86_400 => tf!("vor {} Stunden", "{} h ago", s / 3600),
         s if s < 2 * 86_400 => t!("gestern", "yesterday").to_string(),
         s => tf!("vor {} Tagen", "{} days ago", s / 86_400),
     }

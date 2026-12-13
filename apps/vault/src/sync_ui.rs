@@ -12,6 +12,15 @@ use vault_core::Lock;
 use crate::icons::{self, Icon};
 use crate::style::{self, Btn};
 
+/// What a button of the Sync window does: sign out, pause, or the window's main action (sync
+/// now, join, unlock).
+#[derive(Clone, Copy)]
+enum Press {
+    SignOut,
+    Pause,
+    Go,
+}
+
 const APP: App = App { name: "FormPly3D Vault", channel: "vault", scope: Scope::All, needs_channels: true };
 
 /// What is kept between starts (never the password or the sync passphrase).
@@ -269,13 +278,13 @@ impl SyncPanel {
                 ui.add_space(4.0);
                 ui.separator();
                 ui.add_space(4.0);
-                match style::centered_buttons(ui, &[Btn::Plain(t!("Abmelden", "Sign out")), Btn::Plain(t!("Pausieren", "Pause")), Btn::Main(t!("Jetzt abgleichen", "Sync now"), true)]) {
-                    Some(0) => self.sign_out(),
-                    Some(1) => {
+                match style::centered_buttons(ui, &[Btn::plain(t!("Abmelden", "Sign out"), Press::SignOut), Btn::plain(t!("Pausieren", "Pause"), Press::Pause), Btn::main(t!("Jetzt abgleichen", "Sync now"), true, Press::Go)]) {
+                    Some(Press::SignOut) => self.sign_out(),
+                    Some(Press::Pause) => {
                         self.worker = None;
                         self.set(Phase::Off, t!("Pausiert", "Paused"));
                     }
-                    Some(_) => self.sync_now(),
+                    Some(Press::Go) => self.sync_now(),
                     None => {}
                 }
                 if let Some((gone, tracked)) = self.status.lock().ok().and_then(|s| s.mass_delete) {
@@ -307,9 +316,9 @@ impl SyncPanel {
             {
                 let ready = self.folder.is_some() && !self.settings.account.server.trim().is_empty() && !self.settings.account.user.trim().is_empty() && !self.passphrase.is_empty() && (signed_in || !self.password.is_empty());
                 let label = if signed_in { t!("Entsperren und abgleichen", "Unlock and sync") } else { t!("Verbinden", "Join") };
-                let buttons: &[Btn] = if signed_in { &[Btn::Plain(t!("Abmelden", "Sign out")), Btn::Main(label, ready)] } else { &[Btn::Main(label, ready)] };
+                let buttons: &[Btn<Press>] = if signed_in { &[Btn::plain(t!("Abmelden", "Sign out"), Press::SignOut), Btn::main(label, ready, Press::Go)] } else { &[Btn::main(label, ready, Press::Go)] };
                 match style::centered_buttons(ui, buttons) {
-                    Some(i) if i + 1 == buttons.len() => self.start(true),
+                    Some(Press::Go) => self.start(true),
                     Some(_) => self.sign_out(),
                     None => {}
                 }
@@ -383,7 +392,7 @@ impl SyncPanel {
             ui.add_space(4.0);
             ui.separator();
             ui.add_space(4.0);
-            if style::centered_buttons(ui, &[Btn::Plain(t!("Abmelden", "Sign out"))]).is_some() {
+            if style::centered_buttons(ui, &[Btn::plain(t!("Abmelden", "Sign out"), ())]).is_some() {
                 self.sign_out();
                 self.set_network(false);
                 self.set_network(true);
@@ -411,9 +420,9 @@ impl SyncPanel {
         let busy = self.running();
         let ready = !busy && !self.settings.account.server.trim().is_empty() && !self.settings.account.user.trim().is_empty() && !self.passphrase.is_empty() && (signed_in || !self.password.is_empty());
         let label = if signed_in { t!("Entsperren", "Unlock") } else { t!("Anmelden und prüfen", "Sign in and check") };
-        let buttons: &[Btn] = if signed_in { &[Btn::Plain(t!("Abmelden", "Sign out")), Btn::Main(label, ready)] } else { &[Btn::Main(label, ready)] };
+        let buttons: &[Btn<Press>] = if signed_in { &[Btn::plain(t!("Abmelden", "Sign out"), Press::SignOut), Btn::main(label, ready, Press::Go)] } else { &[Btn::main(label, ready, Press::Go)] };
         match style::centered_buttons(ui, buttons) {
-            Some(i) if i + 1 == buttons.len() => self.start(true),
+            Some(Press::Go) => self.start(true),
             Some(_) => {
                 self.sign_out();
                 self.set_network(false);
@@ -479,9 +488,9 @@ impl SyncPanel {
             ui.add_space(4.0);
             ui.add(egui::Label::new(egui::RichText::new(offer.grouped()).monospace().size(12.0)).wrap());
             ui.add_space(6.0);
-            match style::centered_buttons(ui, &[Btn::Plain(t!("Abbrechen", "Cancel")), Btn::Main(t!("Stimmt überein: vertrauen und verbinden", "It matches: trust and connect"), true)]) {
-                Some(0) => self.clear_offer(),
-                Some(_) => {
+            match style::centered_buttons(ui, &[Btn::plain(t!("Abbrechen", "Cancel"), false), Btn::main(t!("Stimmt überein: vertrauen und verbinden", "It matches: trust and connect"), true, true)]) {
+                Some(false) => self.clear_offer(),
+                Some(true) => {
                     self.settings.account.pin = offer.pin.clone();
                     self.clear_offer();
                     self.start(true);
@@ -506,9 +515,10 @@ impl SyncPanel {
             );
             ui.add_space(6.0);
             let Some(w) = &self.worker else { return };
-            match style::centered_buttons(ui, &[Btn::Plain(t!("Trotzdem löschen", "Delete anyway")), Btn::Main(t!("Vom Server zurückholen", "Bring back from the server"), true)]) {
-                Some(0) => w.delete_many(),
-                Some(_) => w.restore_gone(),
+            match style::centered_buttons(ui, &[Btn::plain(t!("Trotzdem löschen", "Delete anyway"), false), Btn::main(t!("Vom Server zurückholen", "Bring back from the server"), true, true)]) {
+                // brought back, or deleted all the same
+                Some(false) => w.delete_many(),
+                Some(true) => w.restore_gone(),
                 None => {}
             }
         });

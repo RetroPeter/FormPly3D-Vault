@@ -155,17 +155,29 @@ pub fn segmented(ui: &mut egui::Ui, options: &[&str], selected: usize) -> Option
     hit
 }
 
-/// A button of [`centered_buttons`]: the main action (filled with the accent, and whether it can
-/// be pressed yet) or a plain one. The main action goes last, on the right.
-pub enum Btn<'a> {
-    Plain(&'a str),
-    Main(&'a str, bool),
+/// A button of [`centered_buttons`], and what pressing it means to the caller. The main action
+/// (filled with the accent) goes last, on the right.
+pub struct Btn<'a, T> {
+    text: &'a str,
+    /// The main action, and whether it can be pressed yet; `None` for a plain button.
+    main: Option<bool>,
+    means: T,
+}
+
+impl<'a, T> Btn<'a, T> {
+    pub fn plain(text: &'a str, means: T) -> Self {
+        Btn { text, main: None, means }
+    }
+
+    pub fn main(text: &'a str, ready: bool, means: T) -> Self {
+        Btn { text, main: Some(ready), means }
+    }
 }
 
 /// A row of buttons in the middle, in the given order, all as wide as the widest (or each as wide
-/// as its text when that would not fit), as in FormPly3D. Returns the index of a clicked one.
-pub fn centered_buttons(ui: &mut egui::Ui, buttons: &[Btn]) -> Option<usize> {
-    let texts: Vec<String> = buttons.iter().map(|b| match b { Btn::Plain(t) | Btn::Main(t, _) => (*t).to_string() }).collect();
+/// as its text when that would not fit), as in FormPly3D: what the one pressed means.
+pub fn centered_buttons<T: Copy>(ui: &mut egui::Ui, buttons: &[Btn<T>]) -> Option<T> {
+    let texts: Vec<String> = buttons.iter().map(|b| b.text.to_string()).collect();
     let font = egui::TextStyle::Button.resolve(ui.style());
     let own: Vec<f32> = texts.iter().map(|t| (ui.fonts_mut(|f| f.layout_no_wrap(t.clone(), font.clone(), TEXT).size().x) + 28.0).max(96.0)).collect();
     let gap = 8.0;
@@ -177,13 +189,13 @@ pub fn centered_buttons(ui: &mut egui::Ui, buttons: &[Btn]) -> Option<usize> {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
         ui.add_space(((ui.available_width() - total) / 2.0).max(0.0));
-        for (i, ((button, text), w)) in buttons.iter().zip(&texts).zip(widths).enumerate() {
-            let (b, enabled) = match button {
-                Btn::Main(_, enabled) => (egui::Button::new(RichText::new(text).color(Color32::WHITE)).fill(ACCENT), *enabled),
-                Btn::Plain(_) => (egui::Button::new(text.as_str()), true),
+        for ((button, text), w) in buttons.iter().zip(&texts).zip(widths) {
+            let (b, enabled) = match button.main {
+                Some(ready) => (egui::Button::new(RichText::new(text).color(Color32::WHITE)).fill(ACCENT), ready),
+                None => (egui::Button::new(text.as_str()), true),
             };
             if ui.add_enabled_ui(enabled, |ui| ui.add_sized([w, 32.0], b.corner_radius(14.0))).inner.clicked() {
-                pressed = Some(i);
+                pressed = Some(button.means);
             }
         }
     });

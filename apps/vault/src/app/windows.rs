@@ -22,9 +22,10 @@ impl VaultApp {
         });
     }
 
-    /// The grey line between two settings.
+    /// The grey line between two settings, as far apart as in FormPly3D: the spacing of the rows
+    /// above and below it is the gap.
     fn rule(ui: &mut egui::Ui) {
-        ui.add(egui::Separator::default().spacing(10.0));
+        ui.add(egui::Separator::default().spacing(0.0));
     }
 
     pub(super) fn settings(&mut self, ctx: &egui::Context) {
@@ -43,7 +44,8 @@ impl VaultApp {
             .max_width(WIN_W)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
-                ui.set_width(WIN_W - 28.0);
+                // the whole width of the window, so the lines between the settings reach both edges
+                ui.set_width(ui.available_width());
                 ui.add_space(6.0);
                 Self::setting_row(ui, "Sprache / Language", |ui| {
                     let lang = if self.prefs.english { 1 } else { 0 };
@@ -221,7 +223,7 @@ impl VaultApp {
             .max_width(WIN_W)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
-                ui.set_width(WIN_W - 28.0);
+                ui.set_width(ui.available_width());
                 egui::Grid::new("keys").num_columns(2).spacing(vec2(24.0, 8.0)).show(ui, |ui| {
                     for (k, what) in [
                         (t!("Strg+F", "Ctrl+F"), t!("Suchen", "Search")),

@@ -144,7 +144,8 @@ impl VaultApp {
         let over_buttons = pointer.is_some_and(|p| buttons.contains(p));
         let pressed_on_buttons = ctx.input(|i| i.pointer.press_origin()).is_some_and(|p| buttons.contains(p));
 
-        let can_turn = d.files.iter().any(|f| vault_render::can_render(&f.rel));
+        // a design turns once its view is there: only a newer one carries a mesh to draw it from
+        let can_turn = d.files.iter().any(|f| vault_render::can_render(&f.rel)) || self.view.as_ref().is_some_and(|(vid, _)| *vid == id);
         if can_turn {
             if resp.dragged() && !pressed_on_buttons {
                 let dl = resp.drag_delta();
