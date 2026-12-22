@@ -439,7 +439,7 @@ impl SyncPanel {
     fn account_form(&mut self, ui: &mut egui::Ui, signed_in: bool, library: bool) {
         egui::Grid::new("sync-form").num_columns(2).spacing([10.0, 8.0]).show(ui, |ui| {
             ui.label("Server");
-            ui.add_enabled(!signed_in, egui::TextEdit::singleline(&mut self.settings.account.server).hint_text("https://nas.local:9090").desired_width(260.0));
+            ui.add_enabled(!signed_in, egui::TextEdit::singleline(&mut self.settings.account.server).hint_text("nas.local:9090").desired_width(260.0));
             ui.end_row();
             ui.label(t!("Fingerabdruck", "Fingerprint"));
             ui.add_enabled(!signed_in, egui::TextEdit::singleline(&mut self.settings.account.pin).hint_text(t!("sha256:… (bei eigenem Zertifikat)", "sha256:… (for a self-signed certificate)")).desired_width(260.0));
