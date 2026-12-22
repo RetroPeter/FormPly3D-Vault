@@ -1,20 +1,31 @@
 name: Mac-Build
 
-# Only on request (Actions > Mac-Build > Run workflow), so pushes use no build
-# minutes. Builds FormPly3D Vault.app for Apple silicon and Intel Macs as a DMG.
+# Builds FormPly3D Vault.app for Apple silicon and Intel Macs as a DMG. Publishing a release on
+# GitHub attaches the DMG with its checksum to that release; by hand (Actions > Mac-Build > Run
+# workflow) it is an artifact only.
 on:
+  release:
+    types: [published]
   workflow_dispatch:
-
-# only reads the code; the build is handed over as an artifact
-permissions:
-  contents: read
 
 jobs:
   macos:
     runs-on: macos-latest
     timeout-minutes: 90
+    # attaching the DMG to the release writes to the repository
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
+
+      - name: Version prüfen
+        run: |
+          version="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          echo "Version $version"
+          # a release must carry the version the app reports
+          if [ "${{ github.event_name }}" = "release" ] && [ "${{ github.event.release.tag_name }}" != "v$version" ]; then
+            echo "::error::Release ${{ github.event.release.tag_name }} passt nicht zur App-Version $version"; exit 1
+          fi
 
       - name: Rust-Toolchain (aus rust-toolchain.toml)
         run: rustup show
@@ -25,9 +36,17 @@ jobs:
         run: cargo test --profile ci --workspace
 
       - name: App und DMG bauen
-        run: scripts/build-macos.sh
+        run: |
+          scripts/build-macos.sh
+          cd dist/macos && for f in *.dmg; do shasum -a 256 "$f" > "$f.sha256"; done
 
       - uses: actions/upload-artifact@v6
         with:
           name: FormPly3D-Vault-macOS
-          path: dist/macos/*.dmg
+          path: dist/macos/*.dmg*
+
+      - name: Ans Release hängen
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/macos/*.dmg dist/macos/*.dmg.sha256 --clobber -R "${{ github.repository }}"

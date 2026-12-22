@@ -1,20 +1,36 @@
 name: Windows-Build
 
-# Only on request (Actions > Windows-Build > Run workflow), so pushes use no build
-# minutes.
+# Builds FormPly3D-Vault.exe and the installer FormPly3D-Vault-Setup-<Version>.exe. Publishing a
+# release on GitHub attaches the installer with its checksum to that release; by hand (Actions >
+# Windows-Build > Run workflow) it is an artifact only.
 on:
+  release:
+    types: [published]
   workflow_dispatch:
-
-# only reads the code; the build is handed over as an artifact
-permissions:
-  contents: read
 
 jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 90
+    # attaching the installer to the release writes to the repository
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v6
+
+      - name: Version prüfen
+        id: version
+        run: |
+          version="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          echo "Version $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # a release must carry the version the app reports
+          if [ "${{ github.event_name }}" = "release" ] && [ "${{ github.event.release.tag_name }}" != "v$version" ]; then
+            echo "::error::Release ${{ github.event.release.tag_name }} passt nicht zur App-Version $version"; exit 1
+          fi
 
       - name: Rust-Toolchain (aus rust-toolchain.toml)
         run: rustup show
@@ -27,14 +43,29 @@ jobs:
       - name: Release bauen
         run: cargo build --release -p formply3d-vault
 
-      - name: Paket zusammenstellen
-        shell: pwsh
+      - name: Setup bauen
         run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/release/formply3d-vault.exe dist/FormPly3D-Vault.exe
-          Copy-Item LICENSE, NOTICE.md, THIRD_PARTY_LICENSES.md dist/
+          # the files the installer takes, as scripts/build-windows.sh lays them out
+          mkdir -p dist/windows
+          cp target/release/formply3d-vault.exe dist/windows/FormPly3D-Vault.exe
+          cp LICENSE dist/windows/LICENSE.txt
+          cp THIRD_PARTY_LICENSES.md dist/windows/THIRD_PARTY_LICENSES.txt
+          cp NOTICE.md dist/windows/NOTICE.txt
+          # NSIS, where the runner image does not bring it
+          makensis="/c/Program Files (x86)/NSIS/makensis.exe"
+          [ -x "$makensis" ] || choco install nsis -y --no-progress
+          (cd packaging/windows && "$makensis" -V2 -DVERSION="${{ steps.version.outputs.version }}" -DDIST='..\..\dist\windows' installer.nsi)
+          cd dist/windows
+          setup="FormPly3D-Vault-Setup-${{ steps.version.outputs.version }}.exe"
+          sha256sum "$setup" > "$setup.sha256"
 
       - uses: actions/upload-artifact@v6
         with:
           name: FormPly3D-Vault-Windows
-          path: dist/
+          path: dist/windows/
+
+      - name: Ans Release hängen
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/windows/FormPly3D-Vault-Setup-* --clobber -R "${{ github.repository }}"
