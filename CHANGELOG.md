@@ -1,12 +1,13 @@
 # Änderungen
 
-## 1.0.8
+## 1.0.9
 
 - FormPly3D-Designs lassen sich wie STL-Dateien als 3D-Vorschau drehen. Dafür muss das Design mit FormPly3D 1.0.8 oder neuer gespeichert sein; ältere zeigen weiter ihr Bild. Liegt im selben Ordner eine Druckdatei (STL, 3MF …), zeigt die Vorschau wie bisher diese.
 - Duplikate: Die Zeitangabe ist ausgeschrieben („Zuletzt gesucht vor 6 Stunden.“); mit „Std.“ standen am Satzende zwei Punkte.
 - Einstellungen: Die Trennstriche reichen bis an beide Ränder des Fensters.
 - Einstellungen: Die Zeilen stehen so dicht wie in FormPly3D; das Fenster wird dadurch niedriger.
-- Sync: Als Server-Adresse reicht die Adresse ohne https:// oder http:// (etwa 192.168.178.30:9090). Spricht der Server verschlüsselt, wird https genommen, sonst http. Nach dem Verbinden merkt sich der Vault die vollständige Adresse.
+- Sync: Als Server-Adresse reicht die Adresse ohne https:// oder http:// (etwa 192.168.178.30:9090). Zuerst wird https probiert, danach http, das aber nur im eigenen Netz. Nach dem Verbinden merkt sich der Vault die vollständige Adresse.
+- Sync: Unverschlüsseltes http geht nur noch im eigenen Netz und im VPN, überall sonst ist https nötig. Kontoname und Passwort gehen damit nicht mehr lesbar durchs Internet. Eine früher eingetragene http-Adresse im Internet verbindet nicht mehr.
 - „Über FormPly3D Vault“: Links zu Impressum und Datenschutz.
 
 ## 1.0.7
