@@ -1350,8 +1350,8 @@ dependencies = [
 
 [[package]]
 name = "formply-sync"
-version = "1.0.9"
-source = "git+https://github.com/RetroPeter/FormPly3D-Sync?rev=b566792#b5667923839707f1808cc62dd520b289ff405db1"
+version = "1.0.10"
+source = "git+https://github.com/RetroPeter/FormPly3D-Sync?rev=3be6544#3be6544c09a81fcfde2ffee61911519c6670beec"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",
