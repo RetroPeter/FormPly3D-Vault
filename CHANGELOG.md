@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.0.10
+
+- Die Links in „Über FormPly3D Vault“ (Webseiten, Impressum, Datenschutz, Quellcode, Fehler melden, Lizenzen) und „Buy me a coffee“ öffnen den Browser. Bisher passierte beim Anklicken nichts.
+
 ## 1.0.9
 
 - FormPly3D-Designs lassen sich wie STL-Dateien als 3D-Vorschau drehen. Dafür muss das Design mit FormPly3D 1.0.8 oder neuer gespeichert sein; ältere zeigen weiter ihr Bild. Liegt im selben Ordner eine Druckdatei (STL, 3MF …), zeigt die Vorschau wie bisher diese.
