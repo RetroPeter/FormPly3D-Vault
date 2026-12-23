@@ -1340,8 +1340,8 @@ checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
 
 [[package]]
 name = "formply-sync"
-version = "1.0.7"
-source = "git+https://github.com/RetroPeter/FormPly3D-Sync?rev=4fe90ee#4fe90ee25ed80ead52bb0bb647be86d7764d37ad"
+version = "1.0.8"
+source = "git+https://github.com/RetroPeter/FormPly3D-Sync?rev=bd7c22c#bd7c22cfd71c9e958b12f5149a4fa278d7f35b32"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",

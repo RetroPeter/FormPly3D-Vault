@@ -321,6 +321,7 @@ fn about_body(ui: &mut egui::Ui) {
     ui.label(RichText::new("© 2026 Peter Schäfer (RetroPeter)").size(14.0));
     ui.label(RichText::new(t!("FormPly3D, FormPly3D Sync und FormPly3D Vault", "FormPly3D, FormPly3D Sync and FormPly3D Vault")).size(14.0));
     link_row(ui, &[("www.FormPly3D.de", "https://www.FormPly3D.de".into()), ("www.RetroPeter.de", "https://www.RetroPeter.de".into())]);
+    link_row(ui, &[(t!("Impressum", "Legal notice"), t!("https://www.FormPly3D.de/impressum.html", "https://www.FormPly3D.de/en/impressum.html").into()), (t!("Datenschutz", "Privacy policy"), t!("https://www.FormPly3D.de/datenschutz.html", "https://www.FormPly3D.de/en/datenschutz.html").into())]);
     ui.add_space(12.0);
     ui.separator();
     ui.add_space(12.0);

@@ -6,7 +6,8 @@
 - Duplikate: Die Zeitangabe ist ausgeschrieben („Zuletzt gesucht vor 6 Stunden.“); mit „Std.“ standen am Satzende zwei Punkte.
 - Einstellungen: Die Trennstriche reichen bis an beide Ränder des Fensters.
 - Einstellungen: Die Zeilen stehen so dicht wie in FormPly3D; das Fenster wird dadurch niedriger.
-- Sync: Als Server-Adresse reicht die Adresse ohne https:// oder http:// (etwa 192.168.178.30:9090). Spricht der Server verschlüsselt, wird https genommen, sonst http.
+- Sync: Als Server-Adresse reicht die Adresse ohne https:// oder http:// (etwa 192.168.178.30:9090). Spricht der Server verschlüsselt, wird https genommen, sonst http. Nach dem Verbinden merkt sich der Vault die vollständige Adresse.
+- „Über FormPly3D Vault“: Links zu Impressum und Datenschutz.
 
 ## 1.0.7
 
