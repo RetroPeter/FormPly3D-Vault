@@ -9,7 +9,7 @@ Unicode true
 !define EXE "FormPly3D-Vault.exe"
 !define REGKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FormPly3D-Vault"
 !ifndef VERSION
-  !define VERSION "1.0.10"
+  !define VERSION "1.6.0"
 !endif
 !ifndef DIST
   !define DIST "..\..\dist\windows"

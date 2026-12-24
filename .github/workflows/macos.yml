@@ -1,7 +1,8 @@
-name: Mac-Build
+name: FormPly3D Vault Mac
+run-name: ${{ github.ref_type == 'tag' && format('Version {0}', github.ref_name) || github.ref_name }} - FormPly3D Vault Mac
 
 # Builds FormPly3D Vault.app for Apple silicon and Intel Macs as a DMG. Publishing a release on
-# GitHub attaches the DMG with its checksum to that release; by hand (Actions > Mac-Build > Run
+# GitHub attaches the DMG with its checksum to that release; by hand (Actions > FormPly3D Vault Mac > Run
 # workflow) it is an artifact only.
 on:
   release:

@@ -16,7 +16,7 @@ path = "src/main.rs"
 vault-core = { path = "../../crates/vault-core" }
 vault-render = { path = "../../crates/vault-render" }
 # the client of FormPly3D Sync, shared with FormPly3D
-formply-sync = { git = "https://github.com/RetroPeter/FormPly3D-Sync", rev = "3be6544", features = ["app"] }
+formply-sync = { git = "https://github.com/RetroPeter/FormPly3D-Sync", rev = "5786ec3", features = ["app"] }
 eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "accesskit", "links"] }
 egui = { version = "0.37", features = ["default_fonts"] }
 serde = { version = "1", features = ["derive"] }
