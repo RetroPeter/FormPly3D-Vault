@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.6.1
+
+- Einstellungen, Tastenkürzel und „Über FormPly3D Vault“ schließen sich mit einem Klick neben das Fenster. Dahinter löst dieser Klick nichts mehr aus: Wer bisher das X knapp verfehlte, drückte den Knopf darunter, und das Fenster blieb offen. Das Sync-Fenster schließt sich weiter nur mit dem X.
+
 ## 1.6.0
 
 - Sync: Eine Datei, deren Name sich auf einem Gerät nicht anlegen lässt, hält den Abgleich dort nicht mehr auf. Das betrifft unter Windows Namen mit ? oder :, sehr lange Namen und eine Datei, die dort steht, wo ihr Ordner hingehört. Bisher blieb jeder Lauf an dieser Datei stehen: Nichts Neueres kam an, nichts ging hoch. Jetzt wird sie auf diesem Gerät übersprungen und im Protokoll mit Namen genannt.

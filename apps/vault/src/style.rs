@@ -257,3 +257,72 @@ pub fn paint_lockup(ui: &egui::Ui, tex: &egui::TextureHandle, rect: egui::Rect) 
     p.add(egui::Shadow { offset: [0, 2], blur: 8, spread: 0, color: egui::Color32::from_black_alpha(40) }.as_shape(tile, round));
     egui::Image::new(egui::load::SizedTexture::new(tex.id(), tile.size())).uv(LOCKUP_TILE).corner_radius(round).paint_at(ui, tile);
 }
+
+/// Shows `window` (while `open`) over a layer that takes every tap beside it: nothing behind the
+/// window reacts any more (a near miss of its X used to press the button below), and that tap
+/// closes the window like its X. `salt` tells the layers of different windows apart.
+pub fn window_over<R>(ctx: &egui::Context, salt: &str, open: &mut bool, window: egui::Window<'_>, add: impl FnOnce(&mut egui::Ui) -> R) {
+    if !*open {
+        return;
+    }
+    // a tap beside an open list (a choice box in the window) only closes the list
+    let popup = egui::Popup::is_any_open(ctx);
+    // shown before the window, so the window opens above it
+    let beside = egui::Area::new(egui::Id::unique(("beside", salt)))
+        .fixed_pos(egui::Pos2::ZERO)
+        .movable(false)
+        .constrain(false)
+        .show(ctx, |ui| ui.allocate_rect(ctx.viewport_rect(), egui::Sense::click()))
+        .inner;
+    if let Some(shown) = window.open(open).show(ctx, add) {
+        // the window stays above the layer, and the layers below it take no input
+        ctx.move_to_top(shown.response.layer_id);
+        ctx.memory_mut(|m| m.set_modal_layer(beside.layer_id));
+    }
+    if beside.clicked() && !popup {
+        *open = false;
+    }
+}
+
+#[cfg(test)]
+mod beside_tests {
+    use super::window_over;
+
+    /// One frame with a button behind and a window over it, with these input events.
+    /// Returns (button behind clicked, window to close).
+    fn frame(ctx: &egui::Context, events: Vec<egui::Event>) -> (bool, bool) {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))), events, ..Default::default() };
+        let (mut behind, mut close) = (false, false);
+        let mut out = ctx.run_ui(input, |ui| {
+            let ctx = ui.ctx().clone();
+            egui::CentralPanel::default().show(ui, |ui| {
+                behind = ui.put(egui::Rect::from_min_size(egui::pos2(20.0, 20.0), egui::vec2(120.0, 40.0)), egui::Button::new("dahinter")).clicked();
+            });
+            let mut open = true;
+            window_over(&ctx, "test", &mut open, egui::Window::new("Fenster").collapsible(false).resizable(false).fixed_pos(egui::pos2(300.0, 200.0)), |ui| {
+                ui.label("Inhalt");
+            });
+            close = !open;
+        });
+        // nothing paints here: the font textures are not needed
+        out.textures_delta.clear();
+        (behind, close)
+    }
+
+    fn tap(ctx: &egui::Context, at: egui::Pos2) -> (bool, bool) {
+        let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        frame(ctx, vec![egui::Event::PointerMoved(at), button(true)]);
+        frame(ctx, vec![button(false)])
+    }
+
+    #[test]
+    fn a_tap_beside_closes_and_reaches_nothing_behind() {
+        let ctx = egui::Context::default();
+        for _ in 0..3 {
+            frame(&ctx, Vec::new());
+        }
+        assert_eq!(tap(&ctx, egui::pos2(310.0, 230.0)), (false, false), "inside the window");
+        assert_eq!(tap(&ctx, egui::pos2(60.0, 40.0)), (false, true), "on the button behind");
+        assert_eq!(tap(&ctx, egui::pos2(700.0, 550.0)), (false, true), "on empty ground");
+    }
+}

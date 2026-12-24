@@ -36,153 +36,152 @@ impl VaultApp {
         let mut reopen = false;
         let mut refresh = false;
         let mut save = false;
-        egui::Window::new(t!("Einstellungen", "Settings"))
-            .open(&mut open)
+        let window = egui::Window::new(t!("Einstellungen", "Settings"))
             .collapsible(false)
             .resizable(false)
             .min_width(WIN_W)
             .max_width(WIN_W)
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .show(ctx, |ui| {
-                // the whole width of the window, so the lines between the settings reach both edges
-                ui.set_width(ui.available_width());
-                ui.add_space(6.0);
-                Self::setting_row(ui, "Sprache / Language", |ui| {
-                    let lang = if self.prefs.english { 1 } else { 0 };
-                    if let Some(i) = style::segmented(ui, &["Deutsch", "English"], lang) {
-                        self.prefs.english = i == 1;
-                        crate::i18n::set_english(self.prefs.english);
-                        save = true;
-                    }
-                });
-                Self::rule(ui);
-                Self::setting_row(ui, t!("Bibliothek", "Library"), |ui| {
-                    ui.horizontal(|ui| {
-                        let path =
-                            self.prefs.library.as_ref().map_or_else(|| t!("kein Ordner gewählt", "no folder chosen").to_string(), |p| p.display().to_string());
-                        style::dim(ui, Self::elide(ui, &path, FontId::proportional(14.0), 300.0));
-                        if ui.button(t!("Ändern …", "Change …")).clicked()
-                            && let Some(dir) = rfd::FileDialog::new().set_title(t!("Bibliotheksordner wählen", "Choose the library folder")).pick_folder()
-                        {
-                            self.prefs.library = Some(dir);
-                            reopen = true;
-                        }
-                    });
-                });
-                Self::rule(ui);
-                Self::setting_row(ui, t!("Modelle bilden", "Models"), |ui| {
-                    let sel = if self.prefs.mode == GroupMode::PerFolder { 0 } else { 1 };
-                    if let Some(i) = style::segmented(ui, &[t!("Pro Ordner", "Per folder"), t!("Pro Datei", "Per file")], sel) {
-                        self.prefs.mode = if i == 0 { GroupMode::PerFolder } else { GroupMode::PerFile };
-                        refresh = true;
-                    }
-                    ui.label(
-                        RichText::new(if self.prefs.mode == GroupMode::PerFolder {
-                            t!(
-                                "Ein Ordner mit 3D-Dateien ist ein Modell, z. B. eine Figur aus mehreren STLs.",
-                                "A folder with 3D files is one model, e.g. a figure made of several STLs."
-                            )
-                        } else {
-                            t!(
-                                "Jede Datei ist ein eigenes Modell, Ordner sind nur Kategorien.",
-                                "Every file is a model of its own; folders are only categories."
-                            )
-                        })
-                        .size(12.0)
-                        .color(TEXT_DIM),
-                    );
-                });
-                Self::rule(ui);
-                Self::setting_row(ui, t!("Kachelgröße", "Tile size"), |ui| {
-                    let sel = TILE_SIZES.iter().position(|s| (*s - self.prefs.tile).abs() < 1.0).unwrap_or(1);
-                    if let Some(i) = style::segmented(ui, &[t!("Klein", "Small"), t!("Mittel", "Medium"), t!("Groß", "Large")], sel) {
-                        self.prefs.tile = TILE_SIZES[i];
-                        save = true;
-                    }
-                });
-                Self::rule(ui);
-                Self::setting_row(ui, "Slicer", |ui| {
-                    let current = self.prefs.slicer.as_ref().map_or_else(
-                        || self.slicers.first().map_or(t!("keiner gefunden", "none found").to_string(), |s| tf!("Automatisch ({})", "Automatic ({})", s.name)),
-                        |p| programs::name_of(p),
-                    );
-                    ui.horizontal(|ui| {
-                        egui::ComboBox::from_id_salt("slicer").selected_text(current).width(260.0).show_ui(ui, |ui| {
-                            if ui
-                                .selectable_label(self.prefs.slicer.is_none(), t!("Automatisch (erster gefundener)", "Automatic (the first one found)"))
-                                .clicked()
-                            {
-                                self.prefs.slicer = None;
-                                save = true;
-                            }
-                            for s in self.slicers.clone() {
-                                if ui.selectable_label(self.prefs.slicer.as_ref() == Some(&s.exe), &s.name).clicked() {
-                                    self.prefs.slicer = Some(s.exe.clone());
-                                    save = true;
-                                }
-                            }
-                        });
-                        if ui.button(t!("Anderes Programm …", "Other program …")).clicked()
-                            && let Some(f) = rfd::FileDialog::new().add_filter(t!("Programm", "Program"), programs::PROGRAM_EXTENSIONS).pick_file()
-                        {
-                            self.prefs.slicer = Some(f);
-                            save = true;
-                        }
-                    });
-                });
-                Self::rule(ui);
-                Self::setting_row(ui, "FormPly3D", |ui| {
-                    ui.horizontal(|ui| {
-                        let path = self.formply.as_ref().map_or_else(|| t!("nicht gefunden", "not found").to_string(), |p| p.display().to_string());
-                        style::dim(ui, Self::elide(ui, &path, FontId::proportional(14.0), 300.0));
-                        if ui.button(t!("Auswählen …", "Choose …")).clicked()
-                            && let Some(f) = rfd::FileDialog::new().add_filter(t!("Programm", "Program"), programs::PROGRAM_EXTENSIONS).pick_file()
-                        {
-                            self.prefs.formply = Some(f.clone());
-                            self.formply = Some(f);
-                            save = true;
-                        }
-                    });
-                });
-                Self::rule(ui);
-                Self::setting_row(ui, t!("Lokale Vorschauen verwenden", "Use local previews"), |ui| {
-                    let sel = if self.prefs.local_previews { 0 } else { 1 };
-                    if let Some(i) = style::segmented(ui, &[t!("Ein", "On"), t!("Aus", "Off")], sel) {
-                        self.prefs.local_previews = i == 0;
-                        self.jobs.clear_thumb_queue();
-                        self.thumbs.clear();
-                        save = true;
-                    }
-                    ui.label(
-                        RichText::new(if self.prefs.local_previews {
-                            t!(
-                                "Bilder im Modellordner (JPG, PNG …) und in 3MF-Dateien eingebettete Vorschauen werden als Vorschau genommen.",
-                                "Pictures in the model folder (JPG, PNG …) and previews embedded in 3MF files are used as previews."
-                            )
-                        } else {
-                            t!(
-                                "Der Vault rendert alle Vorschauen selbst. Ein von Hand gewähltes Titelbild bleibt.",
-                                "The Vault renders every preview itself. A cover chosen by hand stays."
-                            )
-                        })
-                        .size(12.0)
-                        .color(TEXT_DIM),
-                    );
-                });
-                Self::rule(ui);
-                Self::setting_row(ui, t!("Vorschaubilder", "Previews"), |ui| {
-                    if ui.button(t!("Alle neu erstellen", "Make all again")).clicked() {
-                        self.jobs.clear_cache();
-                        self.thumbs.clear();
-                    }
-                });
-                Self::rule(ui);
-                Self::setting_row(ui, t!("Tastenkürzel", "Shortcuts"), |ui| {
-                    if ui.button(t!("Anzeigen (F1)", "Show (F1)")).clicked() {
-                        self.keys_open = true;
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]);
+        style::window_over(ctx, "settings", &mut open, window, |ui| {
+            // the whole width of the window, so the lines between the settings reach both edges
+            ui.set_width(ui.available_width());
+            ui.add_space(6.0);
+            Self::setting_row(ui, "Sprache / Language", |ui| {
+                let lang = if self.prefs.english { 1 } else { 0 };
+                if let Some(i) = style::segmented(ui, &["Deutsch", "English"], lang) {
+                    self.prefs.english = i == 1;
+                    crate::i18n::set_english(self.prefs.english);
+                    save = true;
+                }
+            });
+            Self::rule(ui);
+            Self::setting_row(ui, t!("Bibliothek", "Library"), |ui| {
+                ui.horizontal(|ui| {
+                    let path =
+                        self.prefs.library.as_ref().map_or_else(|| t!("kein Ordner gewählt", "no folder chosen").to_string(), |p| p.display().to_string());
+                    style::dim(ui, Self::elide(ui, &path, FontId::proportional(14.0), 300.0));
+                    if ui.button(t!("Ändern …", "Change …")).clicked()
+                        && let Some(dir) = rfd::FileDialog::new().set_title(t!("Bibliotheksordner wählen", "Choose the library folder")).pick_folder()
+                    {
+                        self.prefs.library = Some(dir);
+                        reopen = true;
                     }
                 });
             });
+            Self::rule(ui);
+            Self::setting_row(ui, t!("Modelle bilden", "Models"), |ui| {
+                let sel = if self.prefs.mode == GroupMode::PerFolder { 0 } else { 1 };
+                if let Some(i) = style::segmented(ui, &[t!("Pro Ordner", "Per folder"), t!("Pro Datei", "Per file")], sel) {
+                    self.prefs.mode = if i == 0 { GroupMode::PerFolder } else { GroupMode::PerFile };
+                    refresh = true;
+                }
+                ui.label(
+                    RichText::new(if self.prefs.mode == GroupMode::PerFolder {
+                        t!(
+                            "Ein Ordner mit 3D-Dateien ist ein Modell, z. B. eine Figur aus mehreren STLs.",
+                            "A folder with 3D files is one model, e.g. a figure made of several STLs."
+                        )
+                    } else {
+                        t!(
+                            "Jede Datei ist ein eigenes Modell, Ordner sind nur Kategorien.",
+                            "Every file is a model of its own; folders are only categories."
+                        )
+                    })
+                    .size(12.0)
+                    .color(TEXT_DIM),
+                );
+            });
+            Self::rule(ui);
+            Self::setting_row(ui, t!("Kachelgröße", "Tile size"), |ui| {
+                let sel = TILE_SIZES.iter().position(|s| (*s - self.prefs.tile).abs() < 1.0).unwrap_or(1);
+                if let Some(i) = style::segmented(ui, &[t!("Klein", "Small"), t!("Mittel", "Medium"), t!("Groß", "Large")], sel) {
+                    self.prefs.tile = TILE_SIZES[i];
+                    save = true;
+                }
+            });
+            Self::rule(ui);
+            Self::setting_row(ui, "Slicer", |ui| {
+                let current = self.prefs.slicer.as_ref().map_or_else(
+                    || self.slicers.first().map_or(t!("keiner gefunden", "none found").to_string(), |s| tf!("Automatisch ({})", "Automatic ({})", s.name)),
+                    |p| programs::name_of(p),
+                );
+                ui.horizontal(|ui| {
+                    egui::ComboBox::from_id_salt("slicer").selected_text(current).width(260.0).show_ui(ui, |ui| {
+                        if ui
+                            .selectable_label(self.prefs.slicer.is_none(), t!("Automatisch (erster gefundener)", "Automatic (the first one found)"))
+                            .clicked()
+                        {
+                            self.prefs.slicer = None;
+                            save = true;
+                        }
+                        for s in self.slicers.clone() {
+                            if ui.selectable_label(self.prefs.slicer.as_ref() == Some(&s.exe), &s.name).clicked() {
+                                self.prefs.slicer = Some(s.exe.clone());
+                                save = true;
+                            }
+                        }
+                    });
+                    if ui.button(t!("Anderes Programm …", "Other program …")).clicked()
+                        && let Some(f) = rfd::FileDialog::new().add_filter(t!("Programm", "Program"), programs::PROGRAM_EXTENSIONS).pick_file()
+                    {
+                        self.prefs.slicer = Some(f);
+                        save = true;
+                    }
+                });
+            });
+            Self::rule(ui);
+            Self::setting_row(ui, "FormPly3D", |ui| {
+                ui.horizontal(|ui| {
+                    let path = self.formply.as_ref().map_or_else(|| t!("nicht gefunden", "not found").to_string(), |p| p.display().to_string());
+                    style::dim(ui, Self::elide(ui, &path, FontId::proportional(14.0), 300.0));
+                    if ui.button(t!("Auswählen …", "Choose …")).clicked()
+                        && let Some(f) = rfd::FileDialog::new().add_filter(t!("Programm", "Program"), programs::PROGRAM_EXTENSIONS).pick_file()
+                    {
+                        self.prefs.formply = Some(f.clone());
+                        self.formply = Some(f);
+                        save = true;
+                    }
+                });
+            });
+            Self::rule(ui);
+            Self::setting_row(ui, t!("Lokale Vorschauen verwenden", "Use local previews"), |ui| {
+                let sel = if self.prefs.local_previews { 0 } else { 1 };
+                if let Some(i) = style::segmented(ui, &[t!("Ein", "On"), t!("Aus", "Off")], sel) {
+                    self.prefs.local_previews = i == 0;
+                    self.jobs.clear_thumb_queue();
+                    self.thumbs.clear();
+                    save = true;
+                }
+                ui.label(
+                    RichText::new(if self.prefs.local_previews {
+                        t!(
+                            "Bilder im Modellordner (JPG, PNG …) und in 3MF-Dateien eingebettete Vorschauen werden als Vorschau genommen.",
+                            "Pictures in the model folder (JPG, PNG …) and previews embedded in 3MF files are used as previews."
+                        )
+                    } else {
+                        t!(
+                            "Der Vault rendert alle Vorschauen selbst. Ein von Hand gewähltes Titelbild bleibt.",
+                            "The Vault renders every preview itself. A cover chosen by hand stays."
+                        )
+                    })
+                    .size(12.0)
+                    .color(TEXT_DIM),
+                );
+            });
+            Self::rule(ui);
+            Self::setting_row(ui, t!("Vorschaubilder", "Previews"), |ui| {
+                if ui.button(t!("Alle neu erstellen", "Make all again")).clicked() {
+                    self.jobs.clear_cache();
+                    self.thumbs.clear();
+                }
+            });
+            Self::rule(ui);
+            Self::setting_row(ui, t!("Tastenkürzel", "Shortcuts"), |ui| {
+                if ui.button(t!("Anzeigen (F1)", "Show (F1)")).clicked() {
+                    self.keys_open = true;
+                }
+            });
+        });
         if !open {
             self.settings_open = false;
         }
@@ -202,7 +201,7 @@ impl VaultApp {
         let mut open = self.about_open;
         // as tall as the screen allows: egui would otherwise keep a scrolled window small
         let tall = (ctx.content_rect().height() - 160.0).max(200.0);
-        egui::Window::new(t!("Über FormPly3D Vault", "About FormPly3D Vault")).open(&mut open).collapsible(false).resizable(false).default_width(600.0).max_width(600.0).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+        style::window_over(ctx, "about", &mut open, egui::Window::new(t!("Über FormPly3D Vault", "About FormPly3D Vault")).collapsible(false).resizable(false).default_width(600.0).max_width(600.0).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]), |ui| {
             egui::ScrollArea::vertical().max_height(tall).min_scrolled_height(tall).show(ui, |ui| {
                 ui.vertical_centered(about_body);
             });
@@ -215,33 +214,32 @@ impl VaultApp {
             return;
         }
         let mut open = true;
-        egui::Window::new(t!("Tastenkürzel", "Shortcuts"))
-            .open(&mut open)
+        let window = egui::Window::new(t!("Tastenkürzel", "Shortcuts"))
             .collapsible(false)
             .resizable(false)
             .min_width(WIN_W)
             .max_width(WIN_W)
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .show(ctx, |ui| {
-                ui.set_width(ui.available_width());
-                egui::Grid::new("keys").num_columns(2).spacing(vec2(24.0, 8.0)).show(ui, |ui| {
-                    for (k, what) in [
-                        (t!("Strg+F", "Ctrl+F"), t!("Suchen", "Search")),
-                        ("F5", t!("Bibliothek neu einlesen", "Read the library again")),
-                        ("Esc", t!("Auswahl aufheben, Vorschau schließen", "Clear the selection, close the preview")),
-                        (t!("Strg+A", "Ctrl+A"), t!("Alle Modelle auswählen", "Select all models")),
-                        (t!("Strg+Klick", "Ctrl+click"), t!("Mehrere Modelle auswählen", "Select several models")),
-                        (t!("Umschalt+Klick", "Shift+click"), t!("Bereich auswählen", "Select a range")),
-                        (t!("Doppelklick", "Double-click"), t!("Im Slicer öffnen", "Open in the slicer")),
-                        (t!("Rechtsklick", "Right-click"), t!("Menü des Modells", "The model's menu")),
-                        ("F1", t!("Diese Übersicht", "This overview")),
-                    ] {
-                        ui.label(RichText::new(programs::keys(k)).strong());
-                        ui.label(what);
-                        ui.end_row();
-                    }
-                });
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]);
+        style::window_over(ctx, "shortcuts", &mut open, window, |ui| {
+            ui.set_width(ui.available_width());
+            egui::Grid::new("keys").num_columns(2).spacing(vec2(24.0, 8.0)).show(ui, |ui| {
+                for (k, what) in [
+                    (t!("Strg+F", "Ctrl+F"), t!("Suchen", "Search")),
+                    ("F5", t!("Bibliothek neu einlesen", "Read the library again")),
+                    ("Esc", t!("Auswahl aufheben, Vorschau schließen", "Clear the selection, close the preview")),
+                    (t!("Strg+A", "Ctrl+A"), t!("Alle Modelle auswählen", "Select all models")),
+                    (t!("Strg+Klick", "Ctrl+click"), t!("Mehrere Modelle auswählen", "Select several models")),
+                    (t!("Umschalt+Klick", "Shift+click"), t!("Bereich auswählen", "Select a range")),
+                    (t!("Doppelklick", "Double-click"), t!("Im Slicer öffnen", "Open in the slicer")),
+                    (t!("Rechtsklick", "Right-click"), t!("Menü des Modells", "The model's menu")),
+                    ("F1", t!("Diese Übersicht", "This overview")),
+                ] {
+                    ui.label(RichText::new(programs::keys(k)).strong());
+                    ui.label(what);
+                    ui.end_row();
+                }
             });
+        });
         if !open {
             self.keys_open = false;
         }
