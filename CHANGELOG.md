@@ -3,6 +3,7 @@
 ## 1.6.0
 
 - Sync: Eine Datei, deren Name sich auf einem Gerät nicht anlegen lässt, hält den Abgleich dort nicht mehr auf. Das betrifft unter Windows Namen mit ? oder :, sehr lange Namen und eine Datei, die dort steht, wo ihr Ordner hingehört. Bisher blieb jeder Lauf an dieser Datei stehen: Nichts Neueres kam an, nichts ging hoch. Jetzt wird sie auf diesem Gerät übersprungen und im Protokoll mit Namen genannt.
+- Sync: Ein Konflikt bei einem sehr langen Dateinamen hält den Abgleich nicht mehr auf: Der Name der Kopie („Name (Konflikt Datum)“) wird am Ende gekürzt, damit das Gerät sie anlegen kann. Bisher blieb jeder Lauf daran stehen, ab etwa 225 Zeichen.
 - Sync: Die Einstellungen (sync.json) werden in eine Kopie geschrieben, die dann die Datei ersetzt. Ein Absturz mitten im Schreiben hinterlässt die alten Einstellungen statt einer halben Datei.
 - Sync: Eine in IPv6 verpackte IPv4-Adresse (::ffff:192.168.1.5) gilt nicht mehr als eigenes Netz.
 - Die Versionsnummer springt auf 1.6.0: Alle Projekte tragen ab jetzt dieselbe. Die Workflows auf GitHub heißen „FormPly3D Vault Windows“ und „FormPly3D Vault Mac“.
