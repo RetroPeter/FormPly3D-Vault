@@ -1350,8 +1350,8 @@ dependencies = [
 
 [[package]]
 name = "formply-sync"
-version = "1.0.10"
-source = "git+https://github.com/RetroPeter/FormPly3D-Sync?rev=3be6544#3be6544c09a81fcfde2ffee61911519c6670beec"
+version = "1.6.0"
+source = "git+https://github.com/RetroPeter/FormPly3D-Sync?rev=5786ec3#5786ec3543044f7bb674cc5ebc00b2d7aa429334"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",
@@ -1371,7 +1371,7 @@ dependencies = [
 
 [[package]]
 name = "formply3d-vault"
-version = "1.0.10"
+version = "1.6.0"
 dependencies = [
  "eframe",
  "egui",
@@ -4073,7 +4073,7 @@ dependencies = [
 
 [[package]]
 name = "vault-core"
-version = "1.0.10"
+version = "1.6.0"
 dependencies = [
  "base64 0.23.1",
  "quick-xml",
@@ -4089,7 +4089,7 @@ dependencies = [
 
 [[package]]
 name = "vault-render"
-version = "1.0.10"
+version = "1.6.0"
 dependencies = [
  "png",
  "quick-xml",

@@ -1,8 +1,9 @@
-name: Windows-Build
+name: FormPly3D Vault Windows
+run-name: ${{ github.ref_type == 'tag' && format('Version {0}', github.ref_name) || github.ref_name }} - FormPly3D Vault Windows
 
 # Builds FormPly3D-Vault.exe and the installer FormPly3D-Vault-Setup-<Version>.exe. Publishing a
 # release on GitHub attaches the installer with its checksum to that release; by hand (Actions >
-# Windows-Build > Run workflow) it is an artifact only.
+# FormPly3D Vault Windows > Run workflow) it is an artifact only.
 on:
   release:
     types: [published]

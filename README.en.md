@@ -222,8 +222,8 @@ For Windows on Linux (MinGW and NSIS): `scripts/build-windows.sh` builds
 On the Mac, `scripts/build-macos.sh` builds FormPly3D Vault.app and the DMG into `dist/macos`
 (Xcode or the Command Line Tools are needed).
 
-On GitHub, **Actions › Windows-Build › Run workflow** runs the tests and builds the exe,
-**Actions › Mac-Build › Run workflow** the DMG; the result is then a download on that run.
+On GitHub, **Actions › FormPly3D Vault Windows › Run workflow** runs the tests and builds the exe,
+**Actions › FormPly3D Vault Mac › Run workflow** the DMG; the result is then a download on that run.
 
 ## Project layout
 
