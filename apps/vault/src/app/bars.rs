@@ -4,7 +4,7 @@
 use super::{Nav, Thumb, VaultApp, format_label, thousands};
 use crate::icons::{self, Icon};
 use crate::prefs::{SIDEBAR_MAX, SIDEBAR_MIN};
-use crate::style::{self, ACCENT, ACCENT_SOFT, LINE, PANEL_SOFT, TEXT, TEXT_DIM};
+use crate::style;
 use egui::{FontId, Margin, Rect, RichText, Sense, Stroke, vec2};
 use vault_core::Sort;
 
@@ -24,7 +24,7 @@ impl VaultApp {
     /// The top: the lockup with the program's menu (left), the title pill with the library's
     /// name, the search and the sort menu “⋯” (middle), sync, settings and info (right).
     pub(super) fn top_bar(&mut self, ui: &mut egui::Ui) {
-        egui::Panel::top("top").frame(egui::Frame::new().fill(style::VIEW_TOP).inner_margin(Margin { left: 16, right: 16, top: 10, bottom: 10 })).show(ui, |ui| {
+        egui::Panel::top("top").frame(egui::Frame::new().fill(style::pal().view_top).inner_margin(Margin { left: 16, right: 16, top: 10, bottom: 10 })).show(ui, |ui| {
             ui.horizontal(|ui| {
                 self.lockup_button(ui);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -73,12 +73,12 @@ impl VaultApp {
         let (rect, resp) = ui.allocate_exact_size(vec2(236.0, 52.0), Sense::click());
         let p = ui.painter();
         p.add(Self::bar_card().inner_margin(Margin::ZERO).paint(rect));
-        p.rect_stroke(rect, 14.0, Stroke::new(1.0, if resp.hovered() { ACCENT } else { LINE }), egui::StrokeKind::Inside);
-        if let Some(l) = &self.lockup {
+        p.rect_stroke(rect, 14.0, Stroke::new(1.0, if resp.hovered() { style::pal().accent } else { style::pal().line }), egui::StrokeKind::Inside);
+        if let Some(l) = &style::lockup(ui.ctx()) {
             style::paint_lockup(ui, l, Rect::from_min_size(rect.min + vec2(8.0, 6.0), vec2(203.0, 40.0)));
         }
         let c = egui::pos2(rect.right() - 14.0, rect.center().y);
-        p.add(egui::Shape::line(vec![c + vec2(-4.0, -2.0), c + vec2(0.0, 2.0), c + vec2(4.0, -2.0)], Stroke::new(2.0, TEXT_DIM)));
+        p.add(egui::Shape::line(vec![c + vec2(-4.0, -2.0), c + vec2(0.0, 2.0), c + vec2(4.0, -2.0)], Stroke::new(2.0, style::pal().text_dim)));
         let resp = resp.on_hover_text(t!("Bibliothek, Einstellungen, Tastenkürzel …", "Library, settings, shortcuts …"));
         egui::Popup::menu(&resp).align(egui::RectAlign::BOTTOM_START).gap(6.0).show(|ui| {
             ui.set_min_width(260.0);
@@ -130,11 +130,11 @@ impl VaultApp {
                     self.reload();
                 }
                 if self.refreshing {
-                    ui.add(egui::Spinner::new().size(18.0).color(ACCENT)).on_hover_text(t!("Bibliothek wird eingelesen …", "Reading the library …"));
+                    ui.add(egui::Spinner::new().size(18.0).color(style::pal().accent)).on_hover_text(t!("Bibliothek wird eingelesen …", "Reading the library …"));
                 }
                 let (rect, menu) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::click());
                 if menu.hovered() {
-                    ui.painter().rect_filled(rect, 10.0, PANEL_SOFT);
+                    ui.painter().rect_filled(rect, 10.0, style::pal().panel_soft);
                 }
                 icons::draw(ui.painter(), rect.shrink(6.0), Icon::Dots, icons::State::Normal);
                 let menu = menu.on_hover_text(t!("Reihenfolge, neu einlesen", "Order, read again"));
@@ -147,7 +147,7 @@ impl VaultApp {
     /// The order of the tiles, and reading the library again.
     fn sort_menu(&mut self, ui: &mut egui::Ui) {
         ui.set_min_width(220.0);
-        ui.label(RichText::new(t!("Sortieren nach", "Sort by")).size(11.0).color(TEXT_DIM));
+        ui.label(RichText::new(t!("Sortieren nach", "Sort by")).size(11.0).color(style::pal().text_dim));
         let before = (self.query.sort, self.query.descending);
         for s in [Sort::Name, Sort::Added, Sort::Updated, Sort::Size, Sort::Category] {
             ui.radio_value(&mut self.query.sort, s, sort_label(s));
@@ -170,9 +170,9 @@ impl VaultApp {
     fn nav_item(ui: &mut egui::Ui, icon: Icon, text: &str, count: Option<usize>, active: bool) -> bool {
         let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click());
         if active || resp.hovered() {
-            ui.painter().rect_filled(rect, 8.0, if active { ACCENT_SOFT } else { PANEL_SOFT });
+            ui.painter().rect_filled(rect, 8.0, if active { style::pal().accent_soft } else { style::pal().panel_soft });
         }
-        let col = if active { ACCENT } else { TEXT };
+        let col = if active { style::pal().accent } else { style::pal().text };
         icons::draw(
             ui.painter(),
             Rect::from_center_size(rect.left_center() + vec2(17.0, 0.0), vec2(22.0, 22.0)),
@@ -180,13 +180,13 @@ impl VaultApp {
             if active { icons::State::Active } else { icons::State::Normal },
         );
         ui.painter().text(rect.left_center() + vec2(36.0, 0.0), egui::Align2::LEFT_CENTER, text, FontId::proportional(13.5), col);
-        ui.painter().text(rect.right_center() - vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, count.map_or("–".into(), |n| n.to_string()), FontId::proportional(12.0), TEXT_DIM);
+        ui.painter().text(rect.right_center() - vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, count.map_or("–".into(), |n| n.to_string()), FontId::proportional(12.0), style::pal().text_dim);
         resp.clicked()
     }
 
     fn section(ui: &mut egui::Ui, text: &str) {
         ui.add_space(12.0);
-        ui.label(RichText::new(text).size(11.0).strong().color(TEXT_DIM));
+        ui.label(RichText::new(text).size(11.0).strong().color(style::pal().text_dim));
         ui.add_space(2.0);
     }
 
@@ -281,7 +281,7 @@ impl VaultApp {
 
     pub(super) fn status_bar(&mut self, ui: &mut egui::Ui) {
         let now = ui.ctx().input(|i| i.time);
-        egui::Panel::bottom("status").frame(egui::Frame::new().fill(style::VIEW_TOP).inner_margin(Margin::symmetric(18, 6))).show(
+        egui::Panel::bottom("status").frame(egui::Frame::new().fill(style::pal().view_top).inner_margin(Margin::symmetric(18, 6))).show(
             ui,
             |ui| {
                 ui.horizontal(|ui| {
@@ -307,7 +307,7 @@ impl VaultApp {
                     if let Some((s, at)) = &self.status
                         && (now - at < 8.0 || *at == 0.0)
                     {
-                        ui.label(RichText::new(format!("· {s}")).color(TEXT));
+                        ui.label(RichText::new(format!("· {s}")).color(style::pal().text));
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if let Some(root) = &self.prefs.library {
@@ -320,7 +320,7 @@ impl VaultApp {
     }
 
     pub(super) fn elide(ui: &egui::Ui, text: &str, font: FontId, width: f32) -> String {
-        let fits = |s: &str| ui.painter().layout_no_wrap(s.to_string(), font.clone(), TEXT).size().x <= width;
+        let fits = |s: &str| ui.painter().layout_no_wrap(s.to_string(), font.clone(), style::pal().text).size().x <= width;
         if fits(text) {
             return text.to_string();
         }

@@ -3,7 +3,7 @@
 use super::{Thumb, VaultApp, format_label};
 use crate::programs;
 use crate::icons::{self, Icon};
-use crate::style::{self, ACCENT, LINE, PANEL, STAR, TEXT, TEXT_DIM, THUMB_BG};
+use crate::style;
 use egui::{Color32, FontId, Margin, Rect, RichText, Sense, Stroke, pos2, vec2};
 use vault_core::GroupMode;
 
@@ -18,7 +18,7 @@ impl VaultApp {
             style::card().inner_margin(Margin::same(28)).show(ui, |ui| {
                 ui.set_width(480.0);
                 ui.vertical_centered(|ui| {
-                    if let Some(l) = &self.lockup {
+                    if let Some(l) = &style::lockup(ui.ctx()) {
                         let (rect, _) = ui.allocate_exact_size(vec2(366.0, 72.0), egui::Sense::hover());
                         style::paint_lockup(ui, l, rect);
                     }
@@ -30,7 +30,7 @@ impl VaultApp {
                             "Wähle den Ordner, in dem deine 3D-Druck-Dateien liegen. Der Vault liest ihn ein, erstellt Vorschaubilder und ordnet alles nach Kategorien. Deine Dateien bleiben, wo sie sind.",
                             "Choose the folder that holds your 3D printing files. The Vault reads it, makes previews and sorts everything into categories. Your files stay where they are."
                         ))
-                        .color(TEXT_DIM),
+                        .color(style::pal().text_dim),
                     );
                     ui.add_space(14.0);
                     let sel = if self.prefs.mode == GroupMode::PerFolder { 0 } else { 1 };
@@ -54,10 +54,10 @@ impl VaultApp {
         let p = ui.painter();
         let shadow = Rect::from_min_size(rect.min + vec2(0.0, 2.0), rect.size());
         p.rect_filled(shadow, 14.0, Color32::from_black_alpha(if resp.hovered() { 22 } else { 12 }));
-        p.rect(rect, 14.0, PANEL, if selected { Stroke::new(2.0, ACCENT) } else { Stroke::new(1.0, LINE) }, egui::StrokeKind::Inside);
+        p.rect(rect, 14.0, style::pal().panel, if selected { Stroke::new(2.0, style::pal().accent) } else { Stroke::new(1.0, style::pal().line) }, egui::StrokeKind::Inside);
         let side = rect.width() - 16.0;
         let pic = Rect::from_min_size(rect.min + vec2(8.0, 8.0), vec2(side, side));
-        p.rect_filled(pic, 10.0, THUMB_BG);
+        p.rect_filled(pic, 10.0, style::pal().thumb_bg);
         match self.thumbs.get(&m.id) {
             Some(Thumb::Ready(t)) => {
                 let [w, h] = t.size();
@@ -66,20 +66,20 @@ impl VaultApp {
                 p.image(t.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
             }
             Some(Thumb::Pending) => {
-                icons::paint(p, Rect::from_center_size(pic.center(), vec2(34.0, 34.0)), Icon::Cube, Color32::from_gray(200));
+                icons::paint(p, Rect::from_center_size(pic.center(), vec2(34.0, 34.0)), Icon::Cube, style::pal().ghost);
             }
             _ => {
-                icons::paint(p, Rect::from_center_size(pic.center() - vec2(0.0, 10.0), vec2(40.0, 40.0)), Icon::Cube, Color32::from_gray(185));
-                p.text(pic.center() + vec2(0.0, 24.0), egui::Align2::CENTER_CENTER, formats_text(&m.formats), FontId::proportional(12.0), TEXT_DIM);
+                icons::paint(p, Rect::from_center_size(pic.center() - vec2(0.0, 10.0), vec2(40.0, 40.0)), Icon::Cube, style::pal().ghost);
+                p.text(pic.center() + vec2(0.0, 24.0), egui::Align2::CENTER_CENTER, formats_text(&m.formats), FontId::proportional(12.0), style::pal().text_dim);
             }
         }
         // favourite star in the corner of the picture
         let star = Rect::from_min_size(pos2(pic.right() - 30.0, pic.top() + 6.0), vec2(24.0, 24.0));
         let star_resp = ui.interact(star, egui::Id::unique(("star", m.id)), Sense::click());
         if m.favorite {
-            icons::paint(ui.painter(), star, Icon::StarFilled, STAR);
+            icons::paint(ui.painter(), star, Icon::StarFilled, style::pal().star);
         } else if resp.hovered() || star_resp.hovered() {
-            icons::paint(ui.painter(), star, Icon::Star, if star_resp.hovered() { STAR } else { TEXT_DIM });
+            icons::paint(ui.painter(), star, Icon::Star, if star_resp.hovered() { style::pal().star } else { style::pal().text_dim });
         }
         if star_resp.clicked() {
             self.toggle_favorite(m.id, !m.favorite);
@@ -89,7 +89,7 @@ impl VaultApp {
         let tx = rect.left() + 12.0;
         let w = rect.width() - 24.0;
         let name = Self::elide(ui, &m.name, FontId::proportional(13.5), w);
-        p.text(pos2(tx, pic.bottom() + 8.0), egui::Align2::LEFT_TOP, name, FontId::proportional(13.5), TEXT);
+        p.text(pos2(tx, pic.bottom() + 8.0), egui::Align2::LEFT_TOP, name, FontId::proportional(13.5), style::pal().text);
         let mut info = formats_text(&m.formats);
         if m.parts > 1 {
             info = tf!("{} Teile · {info}", "{} parts · {info}", m.parts);
@@ -98,7 +98,7 @@ impl VaultApp {
             info = format!("{} · {info}", m.category.last().cloned().unwrap_or_default());
         }
         let info = Self::elide(ui, &info, FontId::proportional(11.5), w);
-        p.text(pos2(tx, pic.bottom() + 28.0), egui::Align2::LEFT_TOP, info, FontId::proportional(11.5), TEXT_DIM);
+        p.text(pos2(tx, pic.bottom() + 28.0), egui::Align2::LEFT_TOP, info, FontId::proportional(11.5), style::pal().text_dim);
 
         if resp.clicked() {
             let (ctrl, shift) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift));
@@ -167,14 +167,14 @@ impl VaultApp {
             ui.vertical_centered(|ui| {
                 ui.add_space((ui.available_height() / 2.0 - 40.0).max(0.0));
                 if self.refreshing && self.total == 0 {
-                    ui.add(egui::Spinner::new().size(26.0).color(ACCENT));
+                    ui.add(egui::Spinner::new().size(26.0).color(style::pal().accent));
                     ui.add_space(8.0);
-                    ui.label(RichText::new(t!("Bibliothek wird eingelesen …", "Reading the library …")).size(15.0).color(TEXT));
+                    ui.label(RichText::new(t!("Bibliothek wird eingelesen …", "Reading the library …")).size(15.0).color(style::pal().text));
                     let (text, frac) = self.progress_text();
-                    ui.label(RichText::new(text).size(13.0).color(TEXT_DIM));
+                    ui.label(RichText::new(text).size(13.0).color(style::pal().text_dim));
                     if let Some(f) = frac {
                         ui.add_space(6.0);
-                        ui.add(egui::ProgressBar::new(f).desired_width(320.0).desired_height(6.0).fill(ACCENT));
+                        ui.add(egui::ProgressBar::new(f).desired_width(320.0).desired_height(6.0).fill(style::pal().accent));
                     }
                     ui.add_space(4.0);
                     let hint = if self.network {
@@ -185,15 +185,15 @@ impl VaultApp {
                     } else {
                         t!("Beim ersten Mal kann das bei großen Bibliotheken eine Weile dauern.", "The first time this can take a while for big libraries.")
                     };
-                    ui.label(RichText::new(hint).size(12.0).color(TEXT_DIM));
+                    ui.label(RichText::new(hint).size(12.0).color(style::pal().text_dim));
                 } else if self.total == 0 {
                     ui.label(
                         RichText::new(t!("Im Bibliotheksordner sind noch keine 3D-Dateien.", "There are no 3D files in the library folder yet."))
                             .size(15.0)
-                            .color(TEXT_DIM),
+                            .color(style::pal().text_dim),
                     );
                 } else {
-                    ui.label(RichText::new(t!("Keine Modelle für diese Auswahl.", "No models for this selection.")).size(15.0).color(TEXT_DIM));
+                    ui.label(RichText::new(t!("Keine Modelle für diese Auswahl.", "No models for this selection.")).size(15.0).color(style::pal().text_dim));
                 }
             });
             return;

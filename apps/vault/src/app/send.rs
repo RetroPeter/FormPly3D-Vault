@@ -3,7 +3,7 @@
 
 use super::{VaultApp, formply_opens, size_text, slicer_takes};
 use crate::programs;
-use crate::style::{self, ACCENT, Btn, LINE};
+use crate::style::{self, Btn};
 use egui::{Margin, RichText, Stroke};
 use std::path::PathBuf;
 use vault_core::{Kind, ModelFormat};
@@ -225,7 +225,7 @@ impl VaultApp {
             });
             ui.add_space(6.0);
             let filter = dlg.filter.to_lowercase();
-            egui::Frame::new().stroke(Stroke::new(1.0, LINE)).corner_radius(10.0).inner_margin(Margin::symmetric(10, 6)).show(ui, |ui| {
+            egui::Frame::new().stroke(Stroke::new(1.0, style::pal().line)).corner_radius(10.0).inner_margin(Margin::symmetric(10, 6)).show(ui, |ui| {
                 // a fixed height: filtering must not move the buttons under the mouse
                 let h = (dlg.files.len() as f32 * 24.0).min(380.0);
                 ui.set_min_height(h);
@@ -249,7 +249,7 @@ impl VaultApp {
                 Target::Slicer if n > SEND_ALL_UP_TO => {
                     ui.label(
                         RichText::new(t!("Viele Dateien auf einmal können den Slicer überlasten.", "Many files at once can overload the slicer."))
-                            .color(ACCENT),
+                            .color(style::pal().accent),
                     );
                 }
                 Target::Formply if n > 1 => {

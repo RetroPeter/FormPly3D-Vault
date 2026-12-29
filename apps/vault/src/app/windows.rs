@@ -4,7 +4,7 @@
 use super::{SOURCE_URL, VaultApp};
 use crate::prefs::TILE_SIZES;
 use crate::programs;
-use crate::style::{self, ACCENT, TEXT, TEXT_DIM};
+use crate::style;
 use egui::{Color32, FontId, Margin, Pos2, RichText, Sense, Stroke, pos2, vec2};
 use vault_core::GroupMode;
 
@@ -17,7 +17,7 @@ impl VaultApp {
         ui.horizontal_top(|ui| {
             // the choices start where FormPly3D's do: a 220 px name column, then a 24 px gap
             let (r, _) = ui.allocate_exact_size(vec2(244.0 - ui.spacing().item_spacing.x, 34.0), Sense::hover());
-            ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, label, FontId::proportional(15.0), TEXT);
+            ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, label, FontId::proportional(15.0), style::pal().text);
             ui.vertical(add);
         });
     }
@@ -55,6 +55,23 @@ impl VaultApp {
                 }
             });
             Self::rule(ui);
+            Self::setting_row(ui, t!("Darstellung", "Appearance"), |ui| {
+                use crate::prefs::Theme::{self, Dark, Light, System};
+                // "System" only where the system tells its theme
+                let themes: &[Theme] = if ui.ctx().system_theme().is_some() { &[System, Light, Dark] } else { &[Light, Dark] };
+                let names: Vec<&str> = themes.iter().map(|t| match t {
+                    System => "System",
+                    Light => t!("Hell", "Light"),
+                    Dark => t!("Dunkel", "Dark"),
+                }).collect();
+                let sel = themes.iter().position(|t| *t == self.prefs.theme).unwrap_or(0);
+                if let Some(i) = style::segmented(ui, &names, sel) {
+                    self.prefs.theme = themes[i];
+                    ui.ctx().set_theme(self.prefs.theme);
+                    save = true;
+                }
+            });
+            Self::rule(ui);
             Self::setting_row(ui, t!("Bibliothek", "Library"), |ui| {
                 ui.horizontal(|ui| {
                     let path =
@@ -88,7 +105,7 @@ impl VaultApp {
                         )
                     })
                     .size(12.0)
-                    .color(TEXT_DIM),
+                    .color(style::pal().text_dim),
                 );
             });
             Self::rule(ui);
@@ -165,7 +182,7 @@ impl VaultApp {
                         )
                     })
                     .size(12.0)
-                    .color(TEXT_DIM),
+                    .color(style::pal().text_dim),
                 );
             });
             Self::rule(ui);
@@ -307,13 +324,13 @@ fn notes() -> [(&'static str, &'static str); 8] {
 
 /// The about window's content, centred.
 fn about_body(ui: &mut egui::Ui) {
-    let dim = Color32::from_rgb(0x4A, 0x50, 0x5C);
+    let dim = style::pal().text_body;
     let issues = format!("{SOURCE_URL}/issues");
     ui.add_space(8.0);
     // name and version
     let mut head = egui::text::LayoutJob::default();
-    head.append("FormPly3D Vault  ", 0.0, egui::TextFormat { font_id: FontId::proportional(28.0), color: TEXT, ..Default::default() });
-    head.append(env!("CARGO_PKG_VERSION"), 0.0, egui::TextFormat { font_id: FontId::proportional(20.0), color: TEXT_DIM, valign: egui::Align::BOTTOM, ..Default::default() });
+    head.append("FormPly3D Vault  ", 0.0, egui::TextFormat { font_id: FontId::proportional(28.0), color: style::pal().text, ..Default::default() });
+    head.append(env!("CARGO_PKG_VERSION"), 0.0, egui::TextFormat { font_id: FontId::proportional(20.0), color: style::pal().text_dim, valign: egui::Align::BOTTOM, ..Default::default() });
     ui.label(head);
     ui.add_space(4.0);
     ui.label(RichText::new("© 2026 Peter Schäfer (RetroPeter)").size(14.0));
@@ -324,10 +341,10 @@ fn about_body(ui: &mut egui::Ui) {
     ui.separator();
     ui.add_space(12.0);
     // supporting the project
-    egui::Frame::new().fill(Color32::from_rgb(0xFF, 0xF8, 0xE1)).stroke(Stroke::new(1.0, Color32::from_rgb(0xF3, 0xE2, 0xA6))).corner_radius(12.0).inner_margin(Margin::same(16)).show(ui, |ui| {
+    egui::Frame::new().fill(style::pal().note).stroke(Stroke::new(1.0, style::pal().note_line)).corner_radius(12.0).inner_margin(Margin::same(16)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new(t!("Wenn du das Projekt unterstützen willst, freue ich mich über einen Kaffee. FormPly3D Vault bleibt kostenlos und frei.", "If you want to support the project, I'd be glad of a coffee. FormPly3D Vault stays free of charge and free software.")).size(14.0).color(TEXT));
+            ui.label(RichText::new(t!("Wenn du das Projekt unterstützen willst, freue ich mich über einen Kaffee. FormPly3D Vault bleibt kostenlos und frei.", "If you want to support the project, I'd be glad of a coffee. FormPly3D Vault stays free of charge and free software.")).size(14.0).color(style::pal().text));
             ui.add_space(8.0);
             let b = egui::Button::new(RichText::new("      Buy me a coffee").size(15.0).strong().color(Color32::BLACK)).fill(Color32::from_rgb(0xFF, 0xDD, 0x00)).stroke(Stroke::NONE).corner_radius(10.0).min_size(vec2(0.0, 40.0));
             let r = ui.add(b);
@@ -347,20 +364,20 @@ fn about_body(ui: &mut egui::Ui) {
     ui.separator();
     ui.add_space(8.0);
     // the intended use (product liability law from 9 December 2026: what the program is for)
-    ui.label(RichText::new(t!("Zweckbestimmung und Nutzungshinweise", "Intended use and notes")).size(17.0).strong().color(TEXT));
+    ui.label(RichText::new(t!("Zweckbestimmung und Nutzungshinweise", "Intended use and notes")).size(17.0).strong().color(style::pal().text));
     ui.add_space(6.0);
     for (head, body) in notes() {
         let mut job = egui::text::LayoutJob::default();
         job.wrap.max_width = ui.available_width();
         job.halign = egui::Align::Center;
-        job.append(head, 0.0, egui::TextFormat { font_id: FontId::proportional(13.5), color: TEXT, ..Default::default() });
+        job.append(head, 0.0, egui::TextFormat { font_id: FontId::proportional(13.5), color: style::pal().text, ..Default::default() });
         // the font has no bold face: the heading stands out in the darker text colour
         job.append(" ", 0.0, egui::TextFormat { font_id: FontId::proportional(13.0), color: dim, ..Default::default() });
         job.append(body, 0.0, egui::TextFormat { font_id: FontId::proportional(13.0), color: dim, ..Default::default() });
         ui.label(job);
         ui.add_space(6.0);
     }
-    ui.hyperlink_to(RichText::new(t!("Fehler und Sicherheitslücken melden", "Report problems and security issues")).size(13.0).color(ACCENT), issues);
+    ui.hyperlink_to(RichText::new(t!("Fehler und Sicherheitslücken melden", "Report problems and security issues")).size(13.0).color(style::pal().accent), issues);
     ui.add_space(8.0);
 }
 
@@ -368,12 +385,12 @@ fn about_body(ui: &mut egui::Ui) {
 fn link_row(ui: &mut egui::Ui, links: &[(&str, String)]) {
     let font = FontId::proportional(14.0);
     let gap = 18.0;
-    let total: f32 = links.iter().map(|(l, _)| ui.painter().layout_no_wrap((*l).to_string(), font.clone(), ACCENT).size().x).sum::<f32>() + gap * (links.len() - 1) as f32;
+    let total: f32 = links.iter().map(|(l, _)| ui.painter().layout_no_wrap((*l).to_string(), font.clone(), style::pal().accent).size().x).sum::<f32>() + gap * (links.len() - 1) as f32;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
         ui.add_space(((ui.available_width() - total) / 2.0).max(0.0));
         for (label, url) in links {
-            ui.hyperlink_to(RichText::new(*label).size(14.0).color(ACCENT), url);
+            ui.hyperlink_to(RichText::new(*label).size(14.0).color(style::pal().accent), url);
         }
     });
 }

@@ -334,7 +334,7 @@ impl SyncPanel {
                     style::dim(ui, tf!("Auf dem Server: {n} Dateien, {}", "On the server: {n} files, {}", crate::app::size_text(b)));
                 }
                 if self.settings.account.remember && !self.vault_ok {
-                    ui.label(egui::RichText::new(t!("Hinweis: Die Passphrase konnte nicht im Schlüsselbund gespeichert werden. Nach einem Neustart fragt die App erneut.", "Note: the passphrase could not be stored in the keychain. After a restart the app asks again.")).size(11.5).color(style::TEXT_DIM));
+                    ui.label(egui::RichText::new(t!("Hinweis: Die Passphrase konnte nicht im Schlüsselbund gespeichert werden. Nach einem Neustart fragt die App erneut.", "Note: the passphrase could not be stored in the keychain. After a restart the app asks again.")).size(11.5).color(style::pal().text_dim));
                 }
                 ui.add_space(4.0);
                 ui.separator();
@@ -374,7 +374,7 @@ impl SyncPanel {
                     "The whole library is synced: 3D files, photos, instructions and archives. On the server it is kept apart from the FormPly3D designs, with the same account and sync passphrase. Deleted files stay in the server's trash for a while.\n\nEverything is encrypted on this device. Without the sync passphrase nobody can read it, not even the server. Keep it safe."
                 ))
                     .size(11.5)
-                    .color(style::TEXT_DIM),
+                    .color(style::pal().text_dim),
             );
             ui.add_space(6.0);
             {
@@ -396,7 +396,7 @@ impl SyncPanel {
         let (phase, message) = self.status.lock().map(|s| (s.phase, s.message.clone())).unwrap_or((Phase::Error, String::new()));
         ui.horizontal_top(|ui| {
             let (r, _) = ui.allocate_exact_size(egui::vec2(12.0, 18.0), egui::Sense::hover());
-            ui.painter().circle_filled(r.center(), 5.0, if phase == Phase::Off { style::ACCENT } else { phase_color(phase) });
+            ui.painter().circle_filled(r.center(), 5.0, if phase == Phase::Off { style::pal().accent } else { phase_color(phase) });
             ui.vertical(|ui| {
                 ui.label(egui::RichText::new(t!("Bibliothek auf einem Netzlaufwerk", "Library on a network drive")).strong());
                 if phase != Phase::Off {
@@ -414,7 +414,7 @@ impl SyncPanel {
                 "Die Dateien liegen schon zentral im Netzwerk, und jeder Rechner öffnet denselben Ordner. Deshalb lädt der Vault sie nicht auf den Sync-Server.\n\nTags, Notizen, Favoriten, Titelbilder und aufgeteilte Ordner teilen sich alle Rechner über den versteckten Ordner „.formply-vault“ in der Bibliothek.",
                 "The files already lie in one place on the network, and every computer opens the same folder. So the Vault does not upload them to the sync server.\n\nTags, notes, favourites, covers and split folders are shared by every computer through the hidden “.formply-vault” folder in the library."
             ),
-            style::TEXT,
+            style::pal().text,
         );
         ui.add_space(6.0);
         match self.meta_lock {
@@ -424,7 +424,7 @@ impl SyncPanel {
                     "Die Metadaten dieser Bibliothek sind verschlüsselt. Melde dich mit deiner Sync-Passphrase an, um Tags und Notizen zu sehen und zu ändern.",
                     "The metadata of this library is encrypted. Sign in with your sync passphrase to see and change tags and notes."
                 ),
-                style::ACCENT,
+                style::pal().accent,
             ),
             Lock::WrongKey => note(
                 ui,
@@ -432,7 +432,7 @@ impl SyncPanel {
                     "Die Metadaten dieser Bibliothek sind mit einer anderen Sync-Passphrase verschlüsselt. Melde dich mit dem Konto an, das die anderen Rechner nutzen.",
                     "The metadata of this library is encrypted with another sync passphrase. Sign in with the account the other computers use."
                 ),
-                style::ACCENT,
+                style::pal().accent,
             ),
             Lock::Open | Lock::Unlocked => {}
         }
@@ -450,7 +450,7 @@ impl SyncPanel {
                         "{n} Vault files ({}) from an earlier sync are still on the server. They are not needed here and can be emptied in the server's web interface.",
                         crate::app::size_text(b)
                     ),
-                    style::TEXT_DIM,
+                    style::pal().text_dim,
                 );
             }
             ui.add_space(4.0);
@@ -471,7 +471,7 @@ impl SyncPanel {
                 "Prüft Konto und Sync-Passphrase, zeigt diesen Rechner in der Weboberfläche des Servers und verschlüsselt Tags, Notizen und die übrigen Angaben des Vault mit der Passphrase. Verschlüsselt werden nur diese Metadaten: Die Dateien auf dem NAS bleiben unverändert und für jeden lesbar, der Zugriff auf die Freigabe hat. Wer zugreifen darf, legst du auf dem NAS fest.\n\nOhne die Sync-Passphrase lassen sich die verschlüsselten Tags und Notizen nicht wiederherstellen. Alle Rechner brauchen dieselbe.",
                 "Checks account and sync passphrase, shows this computer in the server's web interface and encrypts tags, notes and the Vault's other details with the passphrase. Only this metadata is encrypted: the files on the NAS stay as they are and readable by anyone with access to the share. Who may access it is set on the NAS.\n\nWithout the sync passphrase the encrypted tags and notes cannot be recovered. Every computer needs the same one."
             ),
-            style::TEXT_DIM,
+            style::pal().text_dim,
         );
         ui.add_space(4.0);
         let offer = self.status.lock().ok().and_then(|s| s.offer.clone());
@@ -498,7 +498,7 @@ impl SyncPanel {
             None => {}
         }
         if busy {
-            ui.vertical_centered(|ui| ui.add(egui::Spinner::new().size(14.0).color(style::ACCENT)));
+            ui.vertical_centered(|ui| ui.add(egui::Spinner::new().size(14.0).color(style::pal().accent)));
         }
     }
 
@@ -531,7 +531,7 @@ impl SyncPanel {
 
     /// Shows the fingerprint of an untrusted certificate and lets the user trust it.
     fn pin_offer(&mut self, ui: &mut egui::Ui, offer: &PinOffer) {
-        egui::Frame::NONE.fill(style::ACCENT_SOFT).corner_radius(8.0).inner_margin(10.0).show(ui, |ui| {
+        egui::Frame::NONE.fill(style::pal().accent_soft).corner_radius(8.0).inner_margin(10.0).show(ui, |ui| {
             let title = if offer.changed { t!("Der Server zeigt ein anderes Zertifikat", "The server shows a different certificate") } else { t!("Diesem Server noch nicht vertraut", "This server is not trusted yet") };
             ui.label(egui::RichText::new(title).strong());
             ui.add_space(4.0);
@@ -564,7 +564,7 @@ impl SyncPanel {
 
     /// Most of the synced files are gone from the library: delete them everywhere, or not.
     fn mass_delete(&mut self, ui: &mut egui::Ui, gone: usize, tracked: usize) {
-        egui::Frame::NONE.fill(style::ACCENT_SOFT).corner_radius(8.0).inner_margin(10.0).show(ui, |ui| {
+        egui::Frame::NONE.fill(style::pal().accent_soft).corner_radius(8.0).inner_margin(10.0).show(ui, |ui| {
             ui.label(egui::RichText::new(tf!("{gone} von {tracked} Dateien fehlen in der Bibliothek", "{gone} of {tracked} files are missing from the library")).strong());
             ui.add_space(4.0);
             note(
@@ -573,7 +573,7 @@ impl SyncPanel {
                     "Wurden sie mit Absicht gelöscht? Dann verschwinden sie auch auf dem Server und auf allen anderen Geräten. Sonst holt der Vault sie vom Server zurück.",
                     "Were they deleted on purpose? Then they also go from the server and every other device. Otherwise the Vault brings them back from the server."
                 ),
-                style::TEXT,
+                style::pal().text,
             );
             ui.add_space(6.0);
             let Some(w) = &self.worker else { return };
@@ -597,9 +597,9 @@ impl SyncPanel {
     pub fn button(&mut self, ui: &mut egui::Ui, open: bool) -> bool {
         let (rect, resp) = ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::click());
         if open {
-            ui.painter().rect_filled(rect, 10.0, style::ACCENT_SOFT);
+            ui.painter().rect_filled(rect, 10.0, style::pal().accent_soft);
         } else if resp.hovered() {
-            ui.painter().rect_filled(rect, 10.0, style::PANEL_SOFT);
+            ui.painter().rect_filled(rect, 10.0, style::pal().panel_soft);
         }
         icons::draw(ui.painter(), rect.shrink(6.0), Icon::Cloud, if open { icons::State::Active } else { icons::State::Normal });
         let phase = self.phase();
@@ -613,10 +613,10 @@ impl SyncPanel {
 
 fn phase_color(p: Phase) -> egui::Color32 {
     match p {
-        Phase::Off => style::LINE,
+        Phase::Off => style::pal().line,
         Phase::Connecting | Phase::Syncing => egui::Color32::from_rgb(0xE0, 0x9A, 0x1F),
-        Phase::Ok => style::OK,
-        Phase::Error => style::ACCENT,
+        Phase::Ok => style::pal().ok,
+        Phase::Error => style::pal().accent,
     }
 }
 

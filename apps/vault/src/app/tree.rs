@@ -2,7 +2,7 @@
 
 use super::{Nav, VaultApp};
 use crate::icons::{self, Icon};
-use crate::style::{ACCENT, ACCENT_SOFT, PANEL_SOFT, TEXT, TEXT_DIM};
+use crate::style;
 use egui::{FontId, Rect, Sense, Stroke, pos2, vec2};
 use std::collections::BTreeSet;
 
@@ -23,16 +23,16 @@ impl VaultApp {
             let active = self.query.category == c.path;
             let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
             if active || resp.hovered() {
-                ui.painter().rect_filled(rect, 8.0, if active { ACCENT_SOFT } else { PANEL_SOFT });
+                ui.painter().rect_filled(rect, 8.0, if active { style::pal().accent_soft } else { style::pal().panel_soft });
             }
-            let col = if active { ACCENT } else { TEXT };
+            let col = if active { style::pal().accent } else { style::pal().text };
             let x = rect.left() + 22.0 + depth as f32 * 14.0;
             let has_children = parents.contains(&c.path);
             let arrow = Rect::from_center_size(pos2(x - 9.0, rect.center().y), vec2(14.0, 20.0));
             if has_children {
                 let is_open = open(&c.path);
                 let p = arrow.center();
-                let st = Stroke::new(1.5, if active { ACCENT } else { TEXT_DIM });
+                let st = Stroke::new(1.5, if active { style::pal().accent } else { style::pal().text_dim });
                 let pts = if is_open {
                     [p + vec2(-3.5, -1.8), p + vec2(0.0, 1.8), p + vec2(3.5, -1.8)]
                 } else {
@@ -53,7 +53,7 @@ impl VaultApp {
             let room = rect.right() - 34.0 - (x + 20.0);
             let shown = Self::elide(ui, &name, FontId::proportional(13.0), room);
             ui.painter().text(pos2(x + 20.0, rect.center().y), egui::Align2::LEFT_CENTER, &shown, FontId::proportional(13.0), col);
-            ui.painter().text(rect.right_center() - vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, c.models.to_string(), FontId::proportional(12.0), TEXT_DIM);
+            ui.painter().text(rect.right_center() - vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, c.models.to_string(), FontId::proportional(12.0), style::pal().text_dim);
             let resp = if shown != name { resp.on_hover_text(&name) } else { resp };
             if has_children && resp.double_clicked() {
                 // the first click chose it, the second one only opens or closes

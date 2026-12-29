@@ -101,7 +101,6 @@ pub struct VaultApp {
     slicer_search: Option<std::thread::JoinHandle<Vec<Slicer>>>,
     formply: Option<PathBuf>,
     status: Option<(String, f64)>,
-    lockup: Option<TextureHandle>,
     focus_search: bool,
     /// A second start of the Vault asked this window to come to the front.
     wake: Arc<AtomicBool>,
@@ -169,16 +168,8 @@ impl VaultApp {
         let dirs = Dirs::get();
         let prefs = Prefs::load();
         crate::i18n::set_english(prefs.english);
+        cc.egui_ctx.set_theme(prefs.theme);
         let jobs = Jobs::new(&cc.egui_ctx, dirs.thumbs());
-        // the lockup (logo and name, light) at the top left and on the welcome card
-        let lockup = image::load_from_memory(include_bytes!("../../../branding/png/lockup/formply3d-vault-lockup-light-600.png")).ok().map(|i| {
-            let i = i.to_rgba8();
-            cc.egui_ctx.load_texture(
-                "lockup",
-                egui::ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw()),
-                TextureOptions::LINEAR,
-            )
-        });
         let mut app = VaultApp {
             query: Query { sort: prefs.sort, descending: prefs.descending, ..Default::default() },
             prefs,
@@ -220,7 +211,6 @@ impl VaultApp {
             slicer_search: Some(std::thread::spawn(programs::find_slicers)),
             formply: None,
             status: None,
-            lockup,
             focus_search: false,
             wake,
             dirs,
@@ -608,11 +598,12 @@ impl VaultApp {
 impl eframe::App for VaultApp {
     /// The soft grey behind the floating cards (eframe's own is almost black).
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        style::VIEW_TOP.to_normalized_gamma_f32()
+        style::pal().view_top.to_normalized_gamma_f32()
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        style::follow(&ctx);
         if self.wake.swap(false, Ordering::Relaxed) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
@@ -640,7 +631,7 @@ impl eframe::App for VaultApp {
                 self.detail_panel(ui);
             }
         }
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(style::VIEW_TOP).inner_margin(Margin::same(16))).show(ui, |ui| {
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(style::pal().view_top).inner_margin(Margin::same(16))).show(ui, |ui| {
             if self.lib.is_none() {
                 self.welcome(ui);
             } else if self.nav == Nav::Duplicates {

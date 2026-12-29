@@ -181,7 +181,7 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
     let pen = Pen { p, r, s: Stroke::new(width, color), tint: 1.0 };
     // the part a tool makes or changes, in the accent; one colour when the
     // icon is already drawn in a state colour (active, disabled, dimmed)
-    let hi = if color == crate::style::ICON { crate::style::ICON_ACCENT } else { color };
+    let hi = if color == crate::style::pal().icon { crate::style::pal().icon_accent } else { color };
     let acc = Pen { p, r, s: Stroke::new(width, hi), tint: 0.9 };
     use std::f32::consts::PI;
     match icon {
@@ -746,9 +746,9 @@ pub enum State {
 /// Zeichnet ein Symbol im gegebenen Zustand.
 pub fn draw(p: &Painter, rect: Rect, icon: Icon, state: State) {
     let color = match state {
-        State::Normal => crate::style::ICON,
-        State::Active => crate::style::ACCENT,
-        State::Disabled => crate::style::LINE,
+        State::Normal => crate::style::pal().icon,
+        State::Active => crate::style::pal().accent,
+        State::Disabled => crate::style::pal().line,
     };
     paint(p, rect, icon, color);
 }
@@ -759,9 +759,9 @@ pub fn button(ui: &mut egui::Ui, icon: Icon, tip: &str, active: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(vec2(36.0, 36.0), egui::Sense::click());
     let resp = resp.on_hover_text(tip);
     if active {
-        ui.painter().rect_filled(rect, 10.0, crate::style::ACCENT_SOFT);
+        ui.painter().rect_filled(rect, 10.0, crate::style::pal().accent_soft);
     } else if resp.hovered() {
-        ui.painter().rect_filled(rect, 10.0, crate::style::PANEL_SOFT);
+        ui.painter().rect_filled(rect, 10.0, crate::style::pal().panel_soft);
     }
     draw(ui.painter(), rect.shrink(6.0), icon, if active { State::Active } else { State::Normal });
     resp.clicked()

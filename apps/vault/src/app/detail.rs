@@ -3,7 +3,7 @@
 use super::{Thumb, VaultApp, format_label, formply_opens, size_text, slicer_takes};
 use crate::icons::{self, Icon};
 use crate::programs;
-use crate::style::{self, ACCENT, ACCENT_SOFT, LINE, PANEL_SOFT, STAR, TEXT, TEXT_DIM, THUMB_BG};
+use crate::style;
 use egui::{Color32, FontId, Margin, Rect, RichText, Sense, Stroke, pos2, vec2};
 use vault_core::{GroupMode, Kind, ModelRow};
 
@@ -99,7 +99,7 @@ impl VaultApp {
             style::dim(ui, t!("Gemeinsame Tags (Klick entfernt bei allen)", "Shared tags (a click removes it from all)"));
             ui.horizontal_wrapped(|ui| {
                 for t in common {
-                    if style::chip(ui, &format!("{t}  ×"), ACCENT_SOFT, ACCENT).interact(Sense::click()).clicked() {
+                    if style::chip(ui, &format!("{t}  ×"), style::pal().accent_soft, style::pal().accent).interact(Sense::click()).clicked() {
                         if let Some(lib) = &mut self.lib {
                             let _ = lib.remove_tag(&ids, &t);
                         }
@@ -116,7 +116,7 @@ impl VaultApp {
         // the model, turnable with the mouse
         let side = ui.available_width();
         let (rect, resp) = ui.allocate_exact_size(vec2(side, side), Sense::drag());
-        ui.painter().rect_filled(rect, 12.0, THUMB_BG);
+        ui.painter().rect_filled(rect, 12.0, style::pal().thumb_bg);
         let tex = match &self.view {
             Some((vid, t)) if *vid == id => Some(t.clone()),
             _ => match self.thumbs.get(&id) {
@@ -134,7 +134,7 @@ impl VaultApp {
                 Color32::WHITE,
             );
         } else {
-            icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(48.0, 48.0)), Icon::Cube, Color32::from_gray(190));
+            icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(48.0, 48.0)), Icon::Cube, style::pal().ghost);
         }
         // a box top right with star and close: a normal pointer there, no turning
         let close = Rect::from_min_size(pos2(rect.right() - 42.0, rect.top() + 8.0), vec2(34.0, 34.0));
@@ -168,14 +168,14 @@ impl VaultApp {
                 egui::Align2::LEFT_BOTTOM,
                 t!("Ziehen zum Drehen", "Drag to turn"),
                 FontId::proportional(11.0),
-                TEXT_DIM,
+                style::pal().text_dim,
             );
         }
-        ui.painter().rect_filled(buttons, 12.0, Color32::from_white_alpha(215));
-        ui.painter().rect_stroke(buttons, 12.0, Stroke::new(1.0, LINE), egui::StrokeKind::Inside);
+        ui.painter().rect_filled(buttons, 12.0, style::pal().panel.gamma_multiply(215.0 / 255.0));
+        ui.painter().rect_stroke(buttons, 12.0, Stroke::new(1.0, style::pal().line), egui::StrokeKind::Inside);
         let cr = ui.interact(close, egui::Id::unique("detail-close"), Sense::click()).on_hover_text(t!("Schließen (Esc)", "Close (Esc)"));
         if cr.hovered() {
-            ui.painter().rect_filled(close, 9.0, ACCENT_SOFT);
+            ui.painter().rect_filled(close, 9.0, style::pal().accent_soft);
         }
         icons::draw(ui.painter(), close.shrink(8.0), Icon::Cancel, if cr.hovered() { icons::State::Active } else { icons::State::Normal });
         if cr.clicked() {
@@ -188,13 +188,13 @@ impl VaultApp {
             t!("Als Favorit markieren", "Mark as favourite")
         });
         if sr.hovered() {
-            ui.painter().rect_filled(star, 9.0, PANEL_SOFT);
+            ui.painter().rect_filled(star, 9.0, style::pal().panel_soft);
         }
         icons::paint(
             ui.painter(),
             star.shrink(5.0),
             if d.row.favorite { Icon::StarFilled } else { Icon::Star },
-            if d.row.favorite || sr.hovered() { STAR } else { style::ICON },
+            if d.row.favorite || sr.hovered() { style::pal().star } else { style::pal().icon },
         );
         if sr.clicked() {
             self.toggle_favorite(id, !d.row.favorite);
@@ -251,7 +251,7 @@ impl VaultApp {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(5.0, 5.0);
             for t in &d.row.tags {
-                if style::chip(ui, &format!("{t}  ×"), ACCENT_SOFT, ACCENT).interact(Sense::click()).on_hover_text(t!("Entfernen", "Remove")).clicked() {
+                if style::chip(ui, &format!("{t}  ×"), style::pal().accent_soft, style::pal().accent).interact(Sense::click()).on_hover_text(t!("Entfernen", "Remove")).clicked() {
                     if let Some(lib) = &mut self.lib {
                         let _ = lib.remove_tag(&[id], t);
                     }
@@ -282,7 +282,7 @@ impl VaultApp {
                 self.tags.iter().map(|(t, _)| t.clone()).filter(|t| t.to_lowercase().starts_with(&typed) && !d.row.tags.contains(t)).take(6).collect();
             ui.horizontal_wrapped(|ui| {
                 for s in sugg {
-                    if style::chip(ui, &s, PANEL_SOFT, TEXT).interact(Sense::click()).clicked() {
+                    if style::chip(ui, &s, style::pal().panel_soft, style::pal().text).interact(Sense::click()).clicked() {
                         if let Some(lib) = &mut self.lib {
                             let _ = lib.add_tag(&[id], &s);
                         }
@@ -353,7 +353,7 @@ impl VaultApp {
         let mut set_cover: Option<Option<String>> = None;
         for f in &d.files {
             ui.horizontal(|ui| {
-                style::chip(ui, kind_label(f.kind), PANEL_SOFT, TEXT_DIM);
+                style::chip(ui, kind_label(f.kind), style::pal().panel_soft, style::pal().text_dim);
                 let name = Self::elide(ui, f.file_name(), FontId::proportional(13.0), ui.available_width() - 110.0);
                 let r = ui.add(egui::Label::new(name).sense(Sense::click())).on_hover_text(tf!(
                     "{}\n{}\nKlick: {}",
@@ -370,7 +370,7 @@ impl VaultApp {
                     if f.kind == Kind::Image {
                         let is_cover = d.row.cover.as_deref() == Some(f.rel.as_str());
                         if is_cover {
-                            style::chip(ui, t!("Titelbild", "Cover"), ACCENT_SOFT, ACCENT);
+                            style::chip(ui, t!("Titelbild", "Cover"), style::pal().accent_soft, style::pal().accent);
                         } else if ui.small_button(t!("Titelbild", "Cover")).clicked() {
                             set_cover = Some(Some(f.rel.clone()));
                         }

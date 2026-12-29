@@ -44,6 +44,26 @@ impl Dirs {
     }
 }
 
+/// The look to show. egui's own type for this could only be kept in the settings with its
+/// serde feature, which would bring one more crate into the program.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+impl From<Theme> for egui::ThemePreference {
+    fn from(t: Theme) -> Self {
+        match t {
+            Theme::System => egui::ThemePreference::System,
+            Theme::Light => egui::ThemePreference::Light,
+            Theme::Dark => egui::ThemePreference::Dark,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prefs {
@@ -60,6 +80,8 @@ pub struct Prefs {
     pub descending: bool,
     /// The interface in English.
     pub english: bool,
+    /// The look: the system's, or always light or dark.
+    pub theme: Theme,
     /// Use pictures in the model folder and embedded 3MF pictures as previews; off = render
     /// everything ourselves.
     pub local_previews: bool,
@@ -83,6 +105,7 @@ impl Default for Prefs {
             sort: Sort::Name,
             descending: false,
             english: system_english(),
+            theme: Theme::System,
             local_previews: true,
             sidebar: SIDEBAR_DEFAULT,
             expanded: Default::default(),

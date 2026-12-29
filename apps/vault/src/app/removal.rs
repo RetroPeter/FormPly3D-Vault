@@ -4,7 +4,7 @@
 use super::{DupJob, VaultApp, size_text};
 use crate::icons::{self, Icon};
 use crate::programs;
-use crate::style::{self, ACCENT, Btn, LINE, TEXT, TEXT_DIM};
+use crate::style::{self, Btn};
 use egui::{RichText, Stroke};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -128,8 +128,8 @@ impl Removal {
     fn ask(self, ui: &mut egui::Ui, text: &str, trash_days: Option<i64>) -> Option<bool> {
         ui.set_width(480.0);
         let (title, colour, go) = match self {
-            Removal::RecycleBin => (t!("In den Papierkorb verschieben?", "Move to the recycle bin?"), TEXT, t!("In den Papierkorb", "Move to recycle bin")),
-            Removal::Permanent => (t!("Endgültig löschen?", "Delete for good?"), ACCENT, t!("Endgültig löschen", "Delete for good")),
+            Removal::RecycleBin => (t!("In den Papierkorb verschieben?", "Move to the recycle bin?"), style::pal().text, t!("In den Papierkorb", "Move to recycle bin")),
+            Removal::Permanent => (t!("Endgültig löschen?", "Delete for good?"), style::pal().accent, t!("Endgültig löschen", "Delete for good")),
         };
         let note = match self {
             Removal::Permanent => Some(
@@ -220,7 +220,7 @@ impl VaultApp {
                     self.dup_confirm = true;
                 }
                 if all_gone {
-                    ui.label(RichText::new(t!("Von jeder Gruppe muss eine Datei bleiben.", "One file of each group has to stay.")).color(ACCENT));
+                    ui.label(RichText::new(t!("Von jeder Gruppe muss eine Datei bleiben.", "One file of each group has to stay.")).color(style::pal().accent));
                 }
             });
         });
@@ -232,7 +232,7 @@ impl VaultApp {
             let Some(lib) = &self.lib else { return };
             for g in &self.duplicates.groups {
                 let gone = g.iter().all(|f| self.dup_marked.contains(&f.rel));
-                style::card().stroke(Stroke::new(1.0, if gone { ACCENT } else { LINE })).show(ui, |ui| {
+                style::card().stroke(Stroke::new(1.0, if gone { style::pal().accent } else { style::pal().line })).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
@@ -274,7 +274,7 @@ impl VaultApp {
                                 let _ = programs::reveal(&lib.path_of(&f.rel));
                             }
                             let text = RichText::new(&f.rel);
-                            ui.label(if on { text.strikethrough().color(TEXT_DIM) } else { text });
+                            ui.label(if on { text.strikethrough().color(style::pal().text_dim) } else { text });
                             // the model this copy belongs to, beside the list: whether it is still
                             // needed there is what decides (the copies themselves are alike)
                             let shown = self.detail.as_ref().is_some_and(|d| d.row.id == f.model_id);
@@ -309,7 +309,7 @@ impl VaultApp {
             let p = &self.jobs.dup_progress;
             let (done, all) = (p.read.load(Relaxed), p.to_read.load(Relaxed).max(1));
             ui.vertical_centered(|ui| {
-                ui.add(egui::Spinner::new().size(16.0).color(ACCENT));
+                ui.add(egui::Spinner::new().size(16.0).color(style::pal().accent));
                 style::dim(
                     ui,
                     tf!(
