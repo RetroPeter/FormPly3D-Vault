@@ -74,7 +74,7 @@ const DARK: Palette = Palette {
     text_body: rgb(0xC5CAD1),
     icon: rgb(0xC5CAD1),
     icon_accent: rgb(0xE5486A),
-    accent: rgb(0xF28AA0),
+    accent: rgb(0xE5486A),
     accent_fill: rgb(0xD6304F),
     accent_soft: rgb(0x40252C),
     ok: rgb(0x3FB97A),
