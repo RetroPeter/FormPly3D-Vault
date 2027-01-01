@@ -492,8 +492,8 @@ fn unchanged_zips_are_not_opened_again() {
     let mut lib = Library::in_memory(t.path()).unwrap();
     lib.refresh(GroupMode::PerFile).unwrap();
     let cache: std::collections::HashMap<String, (u64, i64, bool)> = serde_json::from_str(&lib.setting("zip_models").unwrap().unwrap()).unwrap();
-    assert_eq!(cache["Downloads/lose/Boot.zip"].2, true);
-    assert_eq!(cache["Downloads/lose/nur_bilder.zip"].2, false);
+    assert!(cache["Downloads/lose/Boot.zip"].2);
+    assert!(!cache["Downloads/lose/nur_bilder.zip"].2);
     // the index's answer counts while size and time are the same: a broken ZIP still holds models
     let boot = t.path().join("Downloads/lose/Boot.zip");
     let (len, time) = (fs::metadata(&boot).unwrap().len(), fs::metadata(&boot).unwrap().modified().unwrap());

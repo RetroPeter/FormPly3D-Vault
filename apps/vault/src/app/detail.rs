@@ -125,7 +125,7 @@ impl VaultApp {
             },
         };
         if let Some(t) = tex {
-            let [w, h] = t.size();
+            let [w, h] = t.resolution();
             let s = (rect.width() - 8.0) / w.max(h) as f32;
             ui.painter().image(
                 t.id(),

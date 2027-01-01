@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.6.2
+
+- Dunkler Modus. In den Einstellungen gibt es die neue Zeile „Darstellung“ mit System, Hell und Dunkel; „System“ folgt dem Gerät. Im Dunkeln ist auch das Logo dunkel gehalten.
+- Bausteine aktualisiert: Rust 1.101, die Oberfläche (egui 0.38), die Datenbank (SQLite über rusqlite 0.44) und weitere Bibliotheken.
+
 ## 1.6.1
 
 - Einstellungen, Tastenkürzel und „Über FormPly3D Vault“ schließen sich mit einem Klick neben das Fenster. Dahinter löst dieser Klick nichts mehr aus: Wer bisher das X knapp verfehlte, drückte den Knopf darunter, und das Fenster blieb offen. Das Sync-Fenster schließt sich weiter nur mit dem X.

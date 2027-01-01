@@ -17,7 +17,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Version prüfen
         run: |
@@ -41,7 +41,7 @@ jobs:
           scripts/build-macos.sh
           cd dist/macos && for f in *.dmg; do shasum -a 256 "$f" > "$f.sha256"; done
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: FormPly3D-Vault-macOS
           path: dist/macos/*.dmg*

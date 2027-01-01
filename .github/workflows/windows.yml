@@ -20,7 +20,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Version prüfen
         id: version
@@ -60,7 +60,7 @@ jobs:
           setup="FormPly3D-Vault-Setup-${{ steps.version.outputs.version }}.exe"
           sha256sum "$setup" > "$setup.sha256"
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: FormPly3D-Vault-Windows
           path: dist/windows/

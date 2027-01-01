@@ -60,7 +60,7 @@ impl VaultApp {
         p.rect_filled(pic, 10.0, style::pal().thumb_bg);
         match self.thumbs.get(&m.id) {
             Some(Thumb::Ready(t)) => {
-                let [w, h] = t.size();
+                let [w, h] = t.resolution();
                 let s = (pic.width() - 8.0) / (w.max(h) as f32);
                 let r = Rect::from_center_size(pic.center(), vec2(w as f32 * s, h as f32 * s));
                 p.image(t.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
