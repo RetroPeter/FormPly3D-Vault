@@ -79,6 +79,8 @@ every computer, end-to-end encrypted.
 - **Sync:** through FormPly3D Sync with the same accounts and the same encryption as
   FormPly3D, in a channel of its own (see [Sync](#sync))
 - **German and English**, switchable in the settings
+- **Light or dark:** the look follows the system or stays light or dark, switchable in the
+  settings
 
 ## Install
 

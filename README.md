@@ -83,6 +83,8 @@ allen Rechnern gleich, Ende-zu-Ende-verschlüsselt.
 - **Sync:** über FormPly3D Sync mit denselben Konten und derselben Verschlüsselung wie
   FormPly3D, in einem eigenen Kanal (siehe [Sync](#sync))
 - **Deutsch und Englisch**, umschaltbar in den Einstellungen
+- **Hell oder dunkel:** Die Darstellung folgt dem System oder bleibt fest hell oder dunkel,
+  umschaltbar in den Einstellungen
 
 ## Installieren
 
